@@ -42,6 +42,9 @@ CREATE TABLE users (
 );
 CREATE INDEX idx_user_role ON users(role);
 CREATE INDEX idx_user_center ON users(center_id);
+CREATE INDEX idx_user_email_lower ON users(LOWER(email));
+CREATE INDEX idx_user_username_lower ON users(LOWER(username));
+CREATE INDEX idx_user_invite_token ON users(invite_token);
 
 CREATE TABLE patients (
     id VARCHAR(30) PRIMARY KEY,
@@ -98,6 +101,8 @@ CREATE TABLE appointments (
 CREATE INDEX idx_appt_patient ON appointments(patient_id);
 CREATE INDEX idx_appt_doctor ON appointments(doctor_id);
 CREATE INDEX idx_appt_center_status ON appointments(center_id, status);
+CREATE INDEX idx_appt_queue ON appointments(center_id, status, urgency, slot_time);
+CREATE INDEX idx_appt_center_created ON appointments(center_id, created_at);
 
 CREATE TABLE medical_records (
     id SERIAL PRIMARY KEY,
@@ -111,6 +116,7 @@ CREATE TABLE medical_records (
 );
 CREATE INDEX idx_mr_patient ON medical_records(patient_id);
 CREATE INDEX idx_mr_center ON medical_records(center_id);
+CREATE INDEX idx_mr_patient_created ON medical_records(patient_id, created_at DESC);
 
 CREATE TABLE prescriptions (
     id SERIAL PRIMARY KEY,
@@ -125,6 +131,7 @@ CREATE TABLE prescriptions (
 CREATE INDEX idx_rx_record ON prescriptions(record_id);
 CREATE INDEX idx_rx_patient ON prescriptions(patient_id);
 CREATE INDEX idx_rx_center ON prescriptions(center_id);
+CREATE INDEX idx_rx_patient_created ON prescriptions(patient_id, created_at DESC);
 
 CREATE TABLE lab_records (
     id SERIAL PRIMARY KEY,
@@ -157,6 +164,8 @@ CREATE TABLE teleconsult_sessions (
 CREATE INDEX idx_tc_doctor ON teleconsult_sessions(doctor_id);
 CREATE INDEX idx_tc_patient ON teleconsult_sessions(patient_id);
 CREATE INDEX idx_tc_status ON teleconsult_sessions(status);
+CREATE INDEX idx_tc_doctor_status ON teleconsult_sessions(doctor_id, status, created_at DESC);
+CREATE INDEX idx_tc_center_status ON teleconsult_sessions(center_id, status);
 
 CREATE TABLE teleconsult_messages (
     id SERIAL PRIMARY KEY,
@@ -186,6 +195,8 @@ CREATE INDEX idx_ref_patient ON referrals(patient_id);
 CREATE INDEX idx_ref_from ON referrals(from_center);
 CREATE INDEX idx_ref_to ON referrals(to_center);
 CREATE INDEX idx_ref_status ON referrals(status);
+CREATE INDEX idx_ref_to_status ON referrals(to_center, status);
+CREATE INDEX idx_ref_from_status ON referrals(from_center, status);
 
 CREATE TABLE follow_ups (
     id SERIAL PRIMARY KEY,
@@ -230,6 +241,7 @@ CREATE TABLE inventory_items (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_inv_center ON inventory_items(center_id);
+CREATE INDEX idx_inv_center_qty ON inventory_items(center_id, quantity, reorder_level);
 
 CREATE TABLE notifications (
     id SERIAL PRIMARY KEY,
@@ -242,6 +254,7 @@ CREATE TABLE notifications (
 );
 CREATE INDEX idx_notif_user ON notifications(user_id);
 CREATE INDEX idx_notif_user_read ON notifications(user_id, is_read);
+CREATE INDEX idx_notif_user_read_created ON notifications(user_id, is_read, created_at DESC);
 
 CREATE TABLE audit_logs (
     id BIGSERIAL PRIMARY KEY,
@@ -255,6 +268,7 @@ CREATE TABLE audit_logs (
 );
 CREATE INDEX idx_audit_user ON audit_logs(user_id);
 CREATE INDEX idx_audit_action ON audit_logs(action);
+CREATE INDEX idx_audit_created ON audit_logs(created_at DESC);
 
 CREATE TABLE role_permissions (
     role VARCHAR(50) NOT NULL,
@@ -262,7 +276,6 @@ CREATE TABLE role_permissions (
     is_allowed SMALLINT NOT NULL DEFAULT 1,
     PRIMARY KEY (role, action)
 );
-
 
 INSERT INTO centers (id, name, type, region, state, address, lat, lng, phone, resources, is_active, created_at, updated_at) VALUES
     ('FAC-BAKROL-01', 'Primary Health Centre (PHC) Bakrol', 'PHC', 'Vallabh Vidyanagar', 'Gujarat', 'Near Bakrol Gate, Bakrol-Vadtal Road, Bakrol, Vallabh Vidyanagar 388315', '22.5488200', '72.9372100', '+91 2692 236104', '{"beds": 15, "ambulance": 2, "oxygen": 8, "opd_daily": 140, "timings": "24x7 Emergency", "emergency_24x7": true}', 1, '2026-09-05 22:21:01', '2026-09-14 21:47:42'),
@@ -283,8 +296,7 @@ INSERT INTO users (id, staff_id, username, password_hash, full_name, role, cente
     (6, 'RAD-2026-005', 'admin_gamdi', '$2b$12$4o4lqHmY0MDN8wksSvpXPeEI4wZ8dPqqi2XMwA8A.fH78QTZJ7BNa', 'Gamdi UPHC Administrator', 'region_admin', 'FAC-GAMDI-05', '+91 2692 245221', 'gamdi.admin@anvayavistara.in', NULL, 1, 'en', 'active', NULL, 'Urban Health Center Admin', '2026-09-05 22:21:01', '2026-09-06 12:33:51', 0, NULL, 2),
     (7, 'RAD-2026-006', 'admin_zydus', '$2b$12$4o4lqHmY0MDN8wksSvpXPeEI4wZ8dPqqi2XMwA8A.fH78QTZJ7BNa', 'Zydus Trauma Centre Admin', 'region_admin', 'FAC-ZYDUS-06', '+91 2692 667001', 'zydus.admin@anvayavistara.in', NULL, 1, 'en', 'active', NULL, 'Hospital Operations Admin', '2026-09-05 22:21:01', '2026-09-06 12:33:51', 0, NULL, 2),
     (8, 'RAD-2026-007', 'admin_bvm', '$2b$12$4o4lqHmY0MDN8wksSvpXPeEI4wZ8dPqqi2XMwA8A.fH78QTZJ7BNa', 'BVM SubCentre Administrator', 'region_admin', 'FAC-BVM-07', '+91 2692 230105', 'bvm.admin@anvayavistara.in', NULL, 1, 'en', 'active', NULL, 'SubCentre Field Coordinator', '2026-09-05 22:21:01', '2026-09-06 16:08:39', 0, NULL, 2),
-    (9, 'RAD-2026-008', 'admin_anand', '$2b$12$4o4lqHmY0MDN8wksSvpXPeEI4wZ8dPqqi2XMwA8A.fH78QTZJ7BNa', 'District Civil Hospital Admin', 'region_admin', 'FAC-CIVIL-08', '+91 2692 250101', 'anand.admin@anvayavistara.in', NULL, 1, 'en', 'active', NULL, 'District Administrative Officer', '2026-09-05 22:21:01', '2026-09-06 12:34:55', 5, '2026-09-06 12:49:55', 2),
-    (13, 'PHM-2026-001', 'drvallabh', '$2b$12$IzgZH65W1gVs8VAwZLbLNO8qY4eH5Nb8OTMLee5gw/UpOL3FW3pRG', 'Dr. Vallabh Mehrotra', 'doctor', 'FAC-BAKROL-01', '+91 98765 43210', 'vallabhmehrotra45@gmail.com', NULL, 1, 'en', 'active', NULL, 'Medical Officer / General Physician', '2026-09-05 22:21:01', '2026-09-07 08:16:52', 0, NULL, 3),
+    (9, 'RAD-2026-008', 'admin_anand', '$2b$12$4o4lqHmY0MDN8wksSvpXPeEI4wZ8dPqqi2XMwA8A.fH78QTZJ7BNa', 'District Civil Hospital Admin', 'region_admin', 'FAC-CIVIL-08', '+91 2692 250101', 'anand.admin@anvayavistara.in', NULL, 1, 'en', 'active', NULL, 'District Administrative Officer', '2026-09-05 22:21:01', '2026-09-06 12:34:55', 0, NULL, 2);
 
 SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));
 

@@ -6,8 +6,7 @@ from utils.db import query_db
 
 _user_cache_lock = threading.Lock()
 _user_cache = {}
-USER_CACHE_TTL = 180  # 3 minutes in-memory cache to minimize database load
-
+USER_CACHE_TTL = 180
 
 def invalidate_user_cache(user_id=None):
     with _user_cache_lock:
@@ -15,7 +14,6 @@ def invalidate_user_cache(user_id=None):
             _user_cache.pop(str(user_id), None)
         else:
             _user_cache.clear()
-
 
 def get_current_user(force_refresh=False):
     if not force_refresh and hasattr(g, "current_user"):
@@ -41,7 +39,7 @@ def get_current_user(force_refresh=False):
     try:
         user = query_db("SELECT * FROM users WHERE id = %s AND is_active = 1", (user_id,), one=True)
     except Exception:
-        # Graceful fallback: construct minimal user dictionary from session if DB is momentarily unreachable
+
         if session.get("username") and session.get("role"):
             user = {
                 "id": user_id,
@@ -64,7 +62,6 @@ def get_current_user(force_refresh=False):
     g.current_user = user
     return user
 
-
 def login_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -85,7 +82,6 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated
 
-
 def role_required(*roles):
     def decorator(f):
         @wraps(f)
@@ -101,7 +97,6 @@ def role_required(*roles):
             return f(*args, **kwargs)
         return decorated
     return decorator
-
 
 def facility_scoped(f):
     @wraps(f)

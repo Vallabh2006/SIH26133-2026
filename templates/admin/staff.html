@@ -19,31 +19,31 @@
 
 <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6);">
     <div class="card" style="border-left: 4px solid var(--blue);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Total Staff</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Total Staff</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--navy);">{{ metrics.total_staff }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Active network personnel</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #0284c7;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Medical Doctors</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Medical Doctors</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #0284c7;">{{ metrics.doctors }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Physicians & specialists</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #16a34a;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Nursing Staff</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Nursing Staff</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #16a34a;">{{ metrics.nurses }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Staff nurses & ANMs</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #d97706;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Lab & Pharmacy</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Lab & Pharmacy</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #d97706;">{{ metrics.pharma_lab }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Technical operators</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #8b5cf6;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Pending Invites</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Pending Invites</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #8b5cf6;">{{ metrics.pending_invites }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Awaiting acceptance</div>
     </div>
@@ -195,7 +195,7 @@
                                     </button>
                                 </form>
                             {% endif %}
-                            
+
                             <form method="POST" action="/admin/staff/toggle-status/{{ s.id }}" style="margin: 0;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn sm outline" style="font-size: 11px; padding: 3px 8px;">
@@ -227,7 +227,7 @@
             <h3 style="margin: 0; color: var(--navy); font-size: var(--fs-md); font-weight: 700;">Register New Healthcare Staff</h3>
             <button type="button" onclick="closeStaffModal()" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--muted);">&times;</button>
         </div>
-        
+
         <form method="POST" action="/admin/staff/register" style="background: var(--white); padding: var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); max-height: 80vh; overflow-y: auto;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3);">

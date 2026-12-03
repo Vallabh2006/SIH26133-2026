@@ -16,7 +16,6 @@ from app import limiter
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
-
 ROLE_DISPLAY_MAP = {
     'doctor': 'Medical Officer / Doctor',
     'nurse': 'Staff Nurse / ANM',
@@ -31,7 +30,6 @@ ROLE_DISPLAY_MAP = {
     'system_admin': 'Master System Administrator'
 }
 
-
 @admin_bp.route('/')
 @admin_bp.route('/dashboard')
 @admin_bp.route('/@<username>')
@@ -40,74 +38,73 @@ def dashboard(username=None):
     user = get_current_user()
     if username and username.strip().lstrip('@') != user.get('username') and user.get('role') != 'system_admin':
         abort(403)
-        
+
     stats = {}
-    
+
     u_count = query_db('SELECT COUNT(*) as count FROM users', one=True)
     stats['total_users'] = u_count['count'] if u_count else 0
 
     staff_count = query_db("SELECT COUNT(*) as count FROM users WHERE role != 'patient'", one=True)
     stats['total_staff'] = staff_count['count'] if staff_count else 0
-    
+
     pat_count = query_db('SELECT COUNT(*) as count FROM patients', one=True)
     stats['total_patients'] = pat_count['count'] if pat_count else 0
-    
+
     hr_count = query_db('SELECT COUNT(*) as count FROM patients WHERE is_high_risk = 1', one=True)
     stats['high_risk_patients'] = hr_count['count'] if hr_count else 0
-    
+
     fac_count = query_db('SELECT COUNT(*) as count FROM centers', one=True)
     stats['total_facilities'] = fac_count['count'] if fac_count else 0
-    
+
     rec_count = query_db('SELECT COUNT(*) as count FROM medical_records', one=True)
     stats['total_records'] = rec_count['count'] if rec_count else 0
-    
+
     rx_count = query_db('SELECT COUNT(*) as count FROM prescriptions', one=True)
     stats['total_prescriptions'] = rx_count['count'] if rx_count else 0
-    
+
     appt_count = query_db('SELECT COUNT(*) as count FROM appointments', one=True)
     stats['total_appointments'] = appt_count['count'] if appt_count else 0
-    
+
     low_stock = query_db('SELECT COUNT(*) as count FROM inventory_items WHERE quantity <= reorder_level', one=True)
     stats['low_stock_alerts'] = low_stock['count'] if low_stock else 0
-    
+
     total_inv = query_db('SELECT COUNT(*) as count FROM inventory_items', one=True)
     stats['total_inventory_items'] = total_inv['count'] if total_inv else 0
-    
+
     staff_breakdown = query_db('SELECT role, COUNT(*) as count FROM users GROUP BY role') or []
     stats['staff_breakdown'] = {item['role']: item['count'] for item in staff_breakdown}
-    
+
     recent_audits = query_db('''
-        SELECT a.*, u.username, u.full_name, u.role as user_role 
-        FROM audit_logs a 
-        LEFT JOIN users u ON a.user_id = u.id 
-        ORDER BY a.created_at DESC 
+        SELECT a.*, u.username, u.full_name, u.role as user_role
+        FROM audit_logs a
+        LEFT JOIN users u ON a.user_id = u.id
+        ORDER BY a.created_at DESC
         LIMIT 6
     ''') or []
-    
+
     facilities_summary = query_db('''
-        SELECT c.*, 
+        SELECT c.*,
                (SELECT COUNT(*) FROM users u WHERE u.center_id = c.id) as staff_count,
                (SELECT COUNT(*) FROM inventory_items i WHERE i.center_id = c.id) as inventory_count,
                (SELECT u.username FROM users u WHERE u.center_id = c.id AND u.role = 'region_admin' LIMIT 1) as admin_username
         FROM centers c
         ORDER BY c.name ASC
     ''') or []
-    
+
     recent_patients = query_db('''
-        SELECT p.*, c.name as facility_name 
-        FROM patients p 
-        LEFT JOIN centers c ON p.center_id = c.id 
-        ORDER BY p.created_at DESC 
+        SELECT p.*, c.name as facility_name
+        FROM patients p
+        LEFT JOIN centers c ON p.center_id = c.id
+        ORDER BY p.created_at DESC
         LIMIT 5
     ''') or []
 
-    return render_template('admin/dashboard.html', 
-                           current_user=user, 
-                           stats=stats, 
-                           recent_audits=recent_audits, 
+    return render_template('admin/dashboard.html',
+                           current_user=user,
+                           stats=stats,
+                           recent_audits=recent_audits,
                            facilities_summary=facilities_summary,
                            recent_patients=recent_patients)
-
 
 @admin_bp.route('/staff')
 @role_required('system_admin', 'region_admin')
@@ -161,9 +158,9 @@ def staff():
     }
 
     all_staff_counts = query_db('''
-        SELECT role, invite_status, is_active, COUNT(*) as cnt 
-        FROM users 
-        WHERE role != 'patient' 
+        SELECT role, invite_status, is_active, COUNT(*) as cnt
+        FROM users
+        WHERE role != 'patient'
         GROUP BY role, invite_status, is_active
     ''') or []
 
@@ -172,7 +169,7 @@ def staff():
         metrics['total_staff'] += cnt
         if row['invite_status'] == 'pending':
             metrics['pending_invites'] += cnt
-        
+
         role = row['role']
         if role == 'doctor':
             metrics['doctors'] += cnt
@@ -196,7 +193,6 @@ def staff():
                            search_q=search_q,
                            role_display_map=ROLE_DISPLAY_MAP)
 
-
 @admin_bp.route('/staff/register', methods=['POST'])
 @role_required('system_admin', 'region_admin')
 def staff_register():
@@ -204,7 +200,7 @@ def staff_register():
     full_name = request.form.get('full_name', '').strip()
     email = request.form.get('email', '').strip()
     role = request.form.get('role', '').strip()
-    
+
     if user.get('role') == 'region_admin':
         center_id = user.get('center_id')
     else:
@@ -220,6 +216,10 @@ def staff_register():
 
     if role not in ROLE_DISPLAY_MAP:
         flash('Invalid staff role selected.', 'error')
+        return redirect(url_for('admin.staff'))
+
+    if user.get('role') == 'region_admin' and role == 'system_admin':
+        flash('Unauthorized: Regional admins cannot create System Administrator accounts.', 'error')
         return redirect(url_for('admin.staff'))
 
     existing_email = query_db('SELECT id FROM users WHERE email = %s', (email,), one=True)
@@ -277,7 +277,7 @@ def staff_register():
     )
 
     log_audit('staff_invite_created', 'user', new_user_id, f'Invited {role_title} @{username} to {center_name}')
-    
+
     if email_sent:
         flash(f'Staff account for {full_name} (@{username}) created! Invitation email sent to {email}.', 'success')
     else:
@@ -285,14 +285,13 @@ def staff_register():
 
     return redirect(url_for('admin.staff'))
 
-
 @admin_bp.route('/staff/resend-invite/<int:user_id>', methods=['POST'])
 @role_required('system_admin', 'region_admin')
 def staff_resend_invite(user_id):
     staff_member = query_db('''
-        SELECT u.*, c.name as facility_name 
-        FROM users u 
-        LEFT JOIN centers c ON u.center_id = c.id 
+        SELECT u.*, c.name as facility_name
+        FROM users u
+        LEFT JOIN centers c ON u.center_id = c.id
         WHERE u.id = %s AND u.role != 'patient'
     ''', (user_id,), one=True)
 
@@ -309,8 +308,8 @@ def staff_resend_invite(user_id):
     hashed_password = hash_password(temp_password)
 
     execute_db('''
-        UPDATE users 
-        SET invite_token = %s, password_hash = %s, invite_status = 'pending' 
+        UPDATE users
+        SET invite_token = %s, password_hash = %s, invite_status = 'pending'
         WHERE id = %s
     ''', (invite_token, hashed_password, user_id))
 
@@ -332,14 +331,19 @@ def staff_resend_invite(user_id):
     flash(f'Invitation resent to {staff_member["email"]} with a fresh activation link.', 'success')
     return redirect(url_for('admin.staff'))
 
-
 @admin_bp.route('/staff/toggle-status/<int:user_id>', methods=['POST'])
 @role_required('system_admin', 'region_admin')
 def staff_toggle_status(user_id):
+    current_admin = get_current_user()
     staff_member = query_db("SELECT * FROM users WHERE id = %s AND role != 'patient'", (user_id,), one=True)
     if not staff_member:
         flash('Staff member not found.', 'error')
         return redirect(url_for('admin.staff'))
+
+    if current_admin.get('role') == 'region_admin':
+        if staff_member.get('role') == 'system_admin' or staff_member.get('center_id') != current_admin.get('center_id'):
+            flash('Unauthorized: You can only manage staff assigned to your facility.', 'error')
+            return redirect(url_for('admin.staff'))
 
     new_status = 0 if staff_member['is_active'] else 1
     execute_db('UPDATE users SET is_active = %s WHERE id = %s', (new_status, user_id))
@@ -349,14 +353,19 @@ def staff_toggle_status(user_id):
     flash(f'Staff account for {staff_member["full_name"]} has been {status_label}.', 'info')
     return redirect(url_for('admin.staff'))
 
-
 @admin_bp.route('/staff/edit/<int:user_id>', methods=['POST'])
 @role_required('system_admin', 'region_admin')
 def staff_edit(user_id):
+    current_admin = get_current_user()
     staff_member = query_db("SELECT * FROM users WHERE id = %s AND role != 'patient'", (user_id,), one=True)
     if not staff_member:
         flash('Staff member not found.', 'error')
         return redirect(url_for('admin.staff'))
+
+    if current_admin.get('role') == 'region_admin':
+        if staff_member.get('role') == 'system_admin' or staff_member.get('center_id') != current_admin.get('center_id'):
+            flash('Unauthorized: You can only edit staff assigned to your facility.', 'error')
+            return redirect(url_for('admin.staff'))
 
     full_name = request.form.get('full_name', '').strip() or staff_member['full_name']
     phone = request.form.get('phone', '').strip() or None
@@ -364,16 +373,25 @@ def staff_edit(user_id):
     center_id = request.form.get('center_id', '').strip() or None
     designation = request.form.get('designation', '').strip() or None
 
+    if role not in ROLE_DISPLAY_MAP:
+        flash('Invalid staff role selected.', 'error')
+        return redirect(url_for('admin.staff'))
+
+    if current_admin.get('role') == 'region_admin':
+        if role == 'system_admin':
+            flash('Unauthorized: Regional admins cannot promote accounts to System Administrator.', 'error')
+            return redirect(url_for('admin.staff'))
+        center_id = current_admin.get('center_id')
+
     execute_db('''
-        UPDATE users 
-        SET full_name = %s, phone = %s, role = %s, center_id = %s, designation = %s 
+        UPDATE users
+        SET full_name = %s, phone = %s, role = %s, center_id = %s, designation = %s
         WHERE id = %s
     ''', (full_name, phone, role, center_id, designation, user_id))
 
     log_audit('staff_updated', 'user', user_id)
     flash(f'Profile for {full_name} updated successfully.', 'success')
     return redirect(url_for('admin.staff'))
-
 
 @admin_bp.route('/users')
 @role_required('system_admin', 'region_admin')
@@ -382,7 +400,7 @@ def users():
     role_filter = request.args.get('role', '').strip()
     center_filter = request.args.get('center_id', '').strip()
     search_q = request.args.get('q', '').strip()
-    
+
     query = '''
         SELECT u.*, c.name as facility_name, c.type as facility_type
         FROM users u
@@ -390,36 +408,35 @@ def users():
         WHERE 1=1
     '''
     params = []
-    
+
     if role_filter and role_filter != 'all':
         query += ' AND u.role = %s'
         params.append(role_filter)
-        
+
     if center_filter and center_filter != 'all':
         query += ' AND u.center_id = %s'
         params.append(center_filter)
-        
+
     if search_q:
         query += ' AND (u.full_name LIKE %s OR u.username LIKE %s OR u.email LIKE %s OR u.phone LIKE %s)'
         params.extend([f'%{search_q}%', f'%{search_q}%', f'%{search_q}%', f'%{search_q}%'])
-        
+
     query += ' ORDER BY u.role ASC, u.full_name ASC'
     users_list = query_db(query, tuple(params)) or []
-    
+
     centers = query_db('SELECT id, name, type FROM centers ORDER BY name ASC') or []
-    
+
     role_counts = query_db('SELECT role, COUNT(*) as count FROM users GROUP BY role') or []
     role_stats = {item['role']: item['count'] for item in role_counts}
-    
-    return render_template('admin/users.html', 
-                           current_user=user, 
-                           users=users_list, 
-                           centers=centers, 
+
+    return render_template('admin/users.html',
+                           current_user=user,
+                           users=users_list,
+                           centers=centers,
                            role_stats=role_stats,
                            role_filter=role_filter,
                            center_filter=center_filter,
                            search_q=search_q)
-
 
 @admin_bp.route('/facilities')
 @role_required('system_admin', 'region_admin')
@@ -428,9 +445,9 @@ def facilities():
     fac_type = request.args.get('type', '').strip()
     status_filter = request.args.get('status', '').strip()
     search_q = request.args.get('q', '').strip()
-    
+
     query = '''
-        SELECT c.*, 
+        SELECT c.*,
                (SELECT COUNT(*) FROM users u WHERE u.center_id = c.id) as staff_count,
                (SELECT COUNT(*) FROM inventory_items i WHERE i.center_id = c.id) as inventory_count,
                (SELECT COUNT(*) FROM patients p WHERE p.center_id = c.id) as patient_count,
@@ -442,7 +459,7 @@ def facilities():
         WHERE 1=1
     '''
     params = []
-    
+
     if fac_type and fac_type != 'all':
         query += ' AND c.type = %s'
         params.append(fac_type)
@@ -451,11 +468,11 @@ def facilities():
         query += ' AND c.is_active = 1'
     elif status_filter == 'inactive':
         query += ' AND c.is_active = 0'
-        
+
     if search_q:
         query += ' AND (c.name LIKE %s OR c.id LIKE %s OR c.region LIKE %s OR c.state LIKE %s)'
         params.extend([f'%{search_q}%', f'%{search_q}%', f'%{search_q}%', f'%{search_q}%'])
-        
+
     query += ' ORDER BY c.name ASC'
     facilities_list = query_db(query, tuple(params)) or []
 
@@ -472,7 +489,7 @@ def facilities():
         except Exception:
             fac['resources_parsed'] = {}
         fac['staff_list'] = [s for s in all_staff if s.get('center_id') == fac['id']]
-    
+
     type_counts = query_db('SELECT type, COUNT(*) as count FROM centers GROUP BY type') or []
     type_stats = {item['type']: item['count'] for item in type_counts}
 
@@ -481,7 +498,7 @@ def facilities():
     active_count_row = query_db('SELECT COUNT(*) as count FROM centers WHERE is_active = 1', one=True)
     active_count = active_count_row['count'] if active_count_row else 0
     inactive_count = total_count - active_count
-    
+
     available_admins = query_db("SELECT id, username, full_name, role, center_id FROM users WHERE role = 'region_admin' ORDER BY full_name ASC") or []
 
     return render_template('admin/facilities.html',
@@ -496,7 +513,6 @@ def facilities():
                            inactive_count=inactive_count,
                            available_admins=available_admins)
 
-
 @admin_bp.route('/facilities/create', methods=['POST'])
 @role_required('system_admin')
 def create_facility():
@@ -508,7 +524,7 @@ def create_facility():
     lat = request.form.get('lat', '').strip() or '22.5530000'
     lng = request.form.get('lng', '').strip() or '72.9300000'
     phone = request.form.get('phone', '').strip() or None
-    
+
     beds = int(request.form.get('beds', 10) or 10)
     ambulance = int(request.form.get('ambulance', 1) or 1)
     oxygen = int(request.form.get('oxygen', 5) or 5)
@@ -579,7 +595,6 @@ def create_facility():
         flash(f'Health facility "{name}" ({fac_id}) successfully created and assigned to facility administrator!', 'success')
     return redirect(url_for('admin.facilities'))
 
-
 @admin_bp.route('/facilities/update/<facility_id>', methods=['POST'])
 @role_required('system_admin', 'region_admin')
 def update_facility(facility_id):
@@ -647,7 +662,6 @@ def update_facility(facility_id):
     flash(f'Facility "{name}" ({facility_id}) details and resources successfully updated.', 'success')
     return redirect(url_for('admin.facilities'))
 
-
 @admin_bp.route('/facilities/toggle-status/<facility_id>', methods=['POST'])
 @role_required('system_admin')
 def toggle_facility_status(facility_id):
@@ -663,7 +677,6 @@ def toggle_facility_status(facility_id):
     log_audit('facility_status_toggled', 'center', facility_id, f'Master Admin {status_label.lower()} facility {facility["name"]} ({facility_id})')
     flash(f'Facility "{facility["name"]}" ({facility_id}) has been {status_label}.', 'success')
     return redirect(url_for('admin.facilities'))
-
 
 @admin_bp.route('/facilities/reset-staff-password/<int:user_id>', methods=['POST'])
 @role_required('system_admin', 'region_admin')
@@ -690,7 +703,7 @@ def reset_facility_staff_password(user_id):
 
     hashed = hash_password(new_password)
     new_version = (target_user.get('session_version') or 1) + 1
-    execute_db('UPDATE users SET password_hash = %s, session_version = %s, failed_login_count = 0, locked_until = NULL, updated_at = NOW() WHERE id = %s', 
+    execute_db('UPDATE users SET password_hash = %s, session_version = %s, failed_login_count = 0, locked_until = NULL, updated_at = NOW() WHERE id = %s',
                (hashed, new_version, user_id))
 
     admin_name = current_admin.get('username') if current_admin else 'admin'
@@ -702,7 +715,6 @@ def reset_facility_staff_password(user_id):
         flash(f'Password for @{target_user["username"]} has been successfully updated.', 'success')
     return redirect(url_for('admin.facilities'))
 
-
 @admin_bp.route('/inventory')
 @role_required('system_admin', 'region_admin')
 def inventory():
@@ -711,7 +723,7 @@ def inventory():
     stock_status = request.args.get('status', '').strip()
     category_filter = request.args.get('category', '').strip()
     search_q = request.args.get('q', '').strip()
-    
+
     if user.get('role') == 'region_admin' and user.get('center_id') and not center_filter:
         center_filter = user.get('center_id')
 
@@ -722,40 +734,40 @@ def inventory():
         WHERE 1=1
     '''
     params = []
-    
+
     if center_filter and center_filter != 'all':
         query += ' AND i.center_id = %s'
         params.append(center_filter)
-        
+
     if category_filter and category_filter != 'all':
         query += ' AND i.category = %s'
         params.append(category_filter)
-        
+
     if stock_status == 'low':
         query += ' AND i.quantity <= i.reorder_level AND i.quantity > 0'
     elif stock_status == 'out':
         query += ' AND i.quantity = 0'
     elif stock_status == 'adequate':
         query += ' AND i.quantity > i.reorder_level'
-        
+
     if search_q:
         query += ' AND (i.item_name LIKE %s OR i.category LIKE %s)'
         params.extend([f'%{search_q}%', f'%{search_q}%'])
-        
+
     query += ' ORDER BY (i.quantity <= i.reorder_level) DESC, i.item_name ASC'
     items = query_db(query, tuple(params)) or []
-    
+
     centers = query_db('SELECT id, name, type FROM centers ORDER BY name ASC') or []
     categories_raw = query_db("SELECT DISTINCT category FROM inventory_items WHERE category IS NOT NULL AND category != '' ORDER BY category ASC") or []
     categories = [c['category'] for c in categories_raw if c.get('category')]
-    
+
     summary = {
         'total_items': len(items),
         'low_stock': sum(1 for item in items if item['quantity'] <= item['reorder_level'] and item['quantity'] > 0),
         'out_of_stock': sum(1 for item in items if item['quantity'] == 0),
         'total_quantity': sum(item['quantity'] for item in items)
     }
-    
+
     return render_template('admin/inventory.html',
                            current_user=user,
                            items=items,
@@ -773,12 +785,14 @@ def inventory():
                            category_filter=category_filter,
                            search_q=search_q)
 
-
 @admin_bp.route('/inventory/export')
 @role_required('system_admin', 'region_admin')
 def export_inventory_csv():
+    user = get_current_user()
     center_filter = request.args.get('center_id', '').strip()
-    
+    if user.get('role') == 'region_admin' and user.get('center_id'):
+        center_filter = user.get('center_id')
+
     query = '''
         SELECT i.*, c.name as facility_name
         FROM inventory_items i
@@ -786,28 +800,28 @@ def export_inventory_csv():
         WHERE 1=1
     '''
     params = []
-    
+
     if center_filter and center_filter != 'all':
         query += ' AND i.center_id = %s'
         params.append(center_filter)
-        
+
     query += ' ORDER BY c.name ASC, i.item_name ASC'
     items = query_db(query, tuple(params)) or []
-    
+
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        'Center ID', 
-        'Center Name', 
-        'Item Name', 
-        'Category', 
-        'Quantity', 
-        'Unit', 
-        'Reorder Level', 
-        'Expiry Date', 
+        'Center ID',
+        'Center Name',
+        'Item Name',
+        'Category',
+        'Quantity',
+        'Unit',
+        'Reorder Level',
+        'Expiry Date',
         'Stock Status'
     ])
-    
+
     for item in items:
         status = 'Out of Stock' if item['quantity'] == 0 else ('Low Stock' if item['quantity'] <= item['reorder_level'] else 'Adequate')
         writer.writerow([
@@ -821,7 +835,7 @@ def export_inventory_csv():
             str(item.get('expiry_date') or ''),
             status
         ])
-        
+
     output.seek(0)
     filename = f'inventory_export_{center_filter or "all_centers"}.csv'
     return Response(
@@ -830,15 +844,15 @@ def export_inventory_csv():
         headers={'Content-Disposition': f'attachment; filename={filename}'}
     )
 
-
 @admin_bp.route('/inventory/import', methods=['POST'])
 @limiter.limit("30 per hour")
 @role_required('system_admin', 'region_admin')
 def import_inventory_csv():
+    user = get_current_user()
     if 'file' not in request.files:
         flash('No file uploaded.', 'error')
         return redirect(url_for('admin.inventory'))
-        
+
     file = request.files['file']
     if not file.filename.endswith('.csv'):
         flash('Please upload a valid CSV file.', 'error')
@@ -847,41 +861,45 @@ def import_inventory_csv():
     if request.content_length and request.content_length > 5 * 1024 * 1024:
         flash('Uploaded file exceeds 5MB limit.', 'error')
         return redirect(url_for('admin.inventory'))
-        
+
     center_id_default = request.form.get('center_id', '').strip()
-    
+    if user.get('role') == 'region_admin' and user.get('center_id'):
+        center_id_default = user.get('center_id')
+
     try:
         stream = io.StringIO(file.stream.read().decode('utf-8-sig'), newline=None)
         reader = csv.DictReader(stream)
-        
+
         imported_count = 0
         updated_count = 0
-        
+
         for row in reader:
             normalized_row = {k.strip().lower().replace(' ', '_'): v.strip() for k, v in row.items() if k}
-            
+
             c_id = normalized_row.get('center_id') or center_id_default
+            if user.get('role') == 'region_admin' and user.get('center_id'):
+                c_id = user.get('center_id')
             item_name = normalized_row.get('item_name') or normalized_row.get('name')
             category = normalized_row.get('category', 'General Supplies')
             quantity_val = int(normalized_row.get('quantity', 0) or 0)
             unit_val = normalized_row.get('unit', 'units')
             reorder_val = int(normalized_row.get('reorder_level', 10) or 10)
             expiry_val = normalized_row.get('expiry_date') or None
-            
+
             if not c_id or not item_name:
                 continue
-                
+
             center_exists = query_db('SELECT id FROM centers WHERE id = %s', (c_id,), one=True)
             if not center_exists:
                 continue
-                
+
             existing_item = query_db('SELECT id, quantity FROM inventory_items WHERE center_id = %s AND item_name = %s', (c_id, item_name), one=True)
-            
+
             if existing_item:
                 new_qty = existing_item['quantity'] + quantity_val
                 execute_db('''
-                    UPDATE inventory_items 
-                    SET quantity = %s, category = %s, unit = %s, reorder_level = %s, expiry_date = %s 
+                    UPDATE inventory_items
+                    SET quantity = %s, category = %s, unit = %s, reorder_level = %s, expiry_date = %s
                     WHERE id = %s
                 ''', (new_qty, category, unit_val, reorder_val, expiry_val, existing_item['id']))
                 updated_count += 1
@@ -891,14 +909,13 @@ def import_inventory_csv():
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
                 ''', (c_id, item_name, category, quantity_val, unit_val, reorder_val, expiry_val))
                 imported_count += 1
-                
+
         flash(f'Inventory CSV processed: {imported_count} new items added, {updated_count} existing items restocked/updated.', 'success')
-        
+
     except Exception as e:
         flash(f'Error processing CSV file: {str(e)}', 'error')
-        
-    return redirect(url_for('admin.inventory', center_id=center_id_default if center_id_default else None))
 
+    return redirect(url_for('admin.inventory', center_id=center_id_default if center_id_default else None))
 
 @admin_bp.route('/inventory/template')
 @role_required('system_admin', 'region_admin')
@@ -909,14 +926,13 @@ def download_inventory_template():
     writer.writerow(['FAC-BAKROL-01', 'Paracetamol 500mg Tablets', 'Analgesic', '500', 'tablets', '100', '2027-12-31'])
     writer.writerow(['FAC-BAKROL-01', 'Amoxicillin 250mg Capsules', 'Antibiotic', '250', 'capsules', '50', '2027-06-30'])
     writer.writerow(['FAC-SKH-02', 'Normal Saline 0.9% IV 500ml', 'IV Fluids', '100', 'bottles', '30', '2027-10-31'])
-    
+
     output.seek(0)
     return Response(
         output.getvalue(),
         mimetype='text/csv',
         headers={'Content-Disposition': 'attachment; filename=inventory_import_template.csv'}
     )
-
 
 @admin_bp.route('/audit-logs')
 @role_required('system_admin', 'region_admin')
@@ -925,7 +941,7 @@ def audit_logs():
     action_filter = request.args.get('action', '').strip()
     user_filter = request.args.get('user_id', '').strip()
     search_q = request.args.get('q', '').strip()
-    
+
     query = '''
         SELECT a.*, u.username, u.full_name, u.role as user_role
         FROM audit_logs a
@@ -933,38 +949,68 @@ def audit_logs():
         WHERE 1=1
     '''
     params = []
-    
+
     if action_filter and action_filter != 'all':
         query += ' AND a.action = %s'
         params.append(action_filter)
-        
+
     if user_filter:
         query += ' AND a.user_id = %s'
         params.append(user_filter)
-        
+
     if search_q:
         query += ' AND (a.action LIKE %s OR a.entity_type LIKE %s OR a.details LIKE %s OR u.username LIKE %s OR u.full_name LIKE %s)'
         params.extend([f'%{search_q}%', f'%{search_q}%', f'%{search_q}%', f'%{search_q}%', f'%{search_q}%'])
-        
+
+    if user.get('role') == 'region_admin' and user.get('center_id'):
+        query += ' AND (u.center_id = %s OR a.user_id = %s)'
+        params.extend([user.get('center_id'), user.get('id')])
+
     query += ' ORDER BY a.created_at DESC LIMIT 200'
     logs = query_db(query, tuple(params)) or []
-    
+
+    for log in logs:
+        raw_detail = log.get('detail') if log.get('detail') is not None else log.get('details')
+        log['detail_items'] = None
+        log['detail_text'] = ''
+        if raw_detail:
+            raw_str = str(raw_detail).strip()
+            if raw_str.startswith('{') or raw_str.startswith('['):
+                try:
+                    parsed = json.loads(raw_str)
+                    if isinstance(parsed, dict):
+                        log['detail_items'] = [
+                            (str(k).replace('_', ' ').title(), ', '.join(str(x) for x in v) if isinstance(v, list) else str(v))
+                            for k, v in parsed.items()
+                        ]
+                    elif isinstance(parsed, list):
+                        log['detail_text'] = ', '.join(str(x) for x in parsed)
+                    else:
+                        log['detail_text'] = str(parsed)
+                except Exception:
+                    log['detail_text'] = raw_str
+            else:
+                log['detail_text'] = raw_str
+        log['user_name'] = log.get('full_name')
+        log['actor_username'] = log.get('username')
+
     actions = query_db('SELECT DISTINCT action FROM audit_logs ORDER BY action ASC') or []
-    
+    actions_list = [a['action'] for a in actions if a.get('action')]
+
     return render_template('admin/audit_logs.html',
                            current_user=user,
                            logs=logs,
                            actions=actions,
+                           actions_list=actions_list,
                            action_filter=action_filter,
                            user_filter=user_filter,
                            search_q=search_q)
-
 
 @admin_bp.route('/audit-logs/export')
 @role_required('system_admin', 'region_admin')
 def export_audit_logs_csv():
     action_filter = request.args.get('action', '').strip()
-    
+
     query = '''
         SELECT a.*, u.username, u.full_name, u.role as user_role
         FROM audit_logs a
@@ -975,14 +1021,14 @@ def export_audit_logs_csv():
     if action_filter and action_filter != 'all':
         query += ' AND a.action = %s'
         params.append(action_filter)
-        
+
     query += ' ORDER BY a.created_at DESC LIMIT 1000'
     logs = query_db(query, tuple(params)) or []
-    
+
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(['Timestamp', 'User ID', 'Username', 'Full Name', 'Role', 'Action', 'Entity Type', 'Entity ID', 'Details', 'IP Address'])
-    
+
     for log in logs:
         writer.writerow([
             str(log.get('created_at', '')),
@@ -996,7 +1042,7 @@ def export_audit_logs_csv():
             log.get('details', ''),
             log.get('ip_address', '')
         ])
-        
+
     output.seek(0)
     return Response(
         output.getvalue(),
@@ -1004,31 +1050,30 @@ def export_audit_logs_csv():
         headers={'Content-Disposition': 'attachment; filename=audit_logs_export.csv'}
     )
 
-
 @admin_bp.route('/analytics')
 @admin_bp.route('/surveillance')
 @role_required('system_admin', 'region_admin')
 def analytics():
     user = get_current_user()
-    
+
     total_patients = (query_db('SELECT COUNT(*) as cnt FROM patients', one=True) or {}).get('cnt', 0)
     high_risk_count = (query_db('SELECT COUNT(*) as cnt FROM patients WHERE is_high_risk = 1', one=True) or {}).get('cnt', 0)
-    
+
     gender_rows = query_db('SELECT gender, COUNT(*) as cnt FROM patients WHERE gender IS NOT NULL GROUP BY gender') or []
     gender_tally = {r['gender']: r['cnt'] for r in gender_rows}
-    
+
     blood_rows = query_db("SELECT blood_group, COUNT(*) as cnt FROM patients WHERE blood_group IS NOT NULL AND blood_group != '' GROUP BY blood_group") or []
     blood_tally = {r['blood_group']: r['cnt'] for r in blood_rows}
     if not blood_tally:
         blood_tally = {'A+': 0, 'B+': 0, 'O+': 0, 'AB+': 0, 'A-': 0, 'B-': 0, 'O-': 0, 'AB-': 0}
-        
+
     conditions_rows = query_db("SELECT chronic_conditions FROM patients WHERE chronic_conditions IS NOT NULL AND chronic_conditions != ''") or []
     conditions_tally = {}
     for r in conditions_rows:
         conds = [c.strip() for c in r['chronic_conditions'].split(',') if c.strip()]
         for c in conds:
             conditions_tally[c] = conditions_tally.get(c, 0) + 1
-            
+
     top_meds_tally = {}
     rx_rows = query_db("SELECT medicines FROM prescriptions WHERE medicines IS NOT NULL AND medicines != ''") or []
     import json
@@ -1045,19 +1090,19 @@ def analytics():
                 m_clean = m.strip()
                 if m_clean:
                     top_meds_tally[m_clean] = top_meds_tally.get(m_clean, 0) + 1
-    
+
     if top_meds_tally:
         top_meds = sorted(top_meds_tally.items(), key=lambda x: x[1], reverse=True)[:8]
     else:
         inv_items = query_db('SELECT item_name, quantity FROM inventory_items ORDER BY quantity DESC LIMIT 8') or []
         top_meds = [(i['item_name'], i['quantity']) for i in inv_items]
-    
+
     patient_stats = {
         'total': total_patients,
         'high_risk': high_risk_count,
         'active_last_30_days': (query_db("SELECT COUNT(DISTINCT patient_id) as cnt FROM medical_records WHERE created_at >= NOW() - INTERVAL '30 days'", one=True) or {}).get('cnt', 0)
     }
-    
+
     facility_activity = query_db('''
         SELECT c.id, c.name, c.type,
                COUNT(DISTINCT m.id) as records_count,
@@ -1070,23 +1115,23 @@ def analytics():
         GROUP BY c.id, c.name, c.type
         ORDER BY records_count DESC
     ''') or []
-    
+
     disease_surveillance = query_db('''
-        SELECT m.record_type as category, COUNT(*) as case_count 
-        FROM medical_records m 
-        WHERE m.record_type IS NOT NULL 
-        GROUP BY m.record_type 
-        ORDER BY case_count DESC 
+        SELECT m.record_type as category, COUNT(*) as case_count
+        FROM medical_records m
+        WHERE m.record_type IS NOT NULL
+        GROUP BY m.record_type
+        ORDER BY case_count DESC
         LIMIT 10
     ''') or []
-    
+
     appointment_stats = {
         'total': (query_db('SELECT COUNT(*) as cnt FROM appointments', one=True) or {}).get('cnt', 0),
         'scheduled': (query_db("SELECT COUNT(*) as cnt FROM appointments WHERE status = 'scheduled'", one=True) or {}).get('cnt', 0),
         'completed': (query_db("SELECT COUNT(*) as cnt FROM appointments WHERE status = 'completed'", one=True) or {}).get('cnt', 0),
         'cancelled': (query_db("SELECT COUNT(*) as cnt FROM appointments WHERE status = 'cancelled'", one=True) or {}).get('cnt', 0)
     }
-    
+
     return render_template('admin/analytics.html',
                            current_user=user,
                            total_patients=total_patients,
@@ -1100,13 +1145,11 @@ def analytics():
                            disease_surveillance=disease_surveillance,
                            appointment_stats=appointment_stats)
 
-
 @admin_bp.route('/reports')
 @role_required('system_admin', 'region_admin')
 def reports():
     user = get_current_user()
     return render_template('admin/reports.html', current_user=user)
-
 
 PERMISSION_CAPABILITIES = {
     'system_admin': {
@@ -1226,7 +1269,6 @@ PERMISSION_CAPABILITIES = {
     }
 }
 
-
 @admin_bp.route('/permissions')
 @role_required('system_admin')
 def permissions():
@@ -1275,13 +1317,13 @@ def permissions():
     users_list = query_db(query, tuple(params)) or []
 
     centers = query_db('SELECT id, name, type FROM centers ORDER BY name ASC') or []
-    
+
     role_counts_raw = query_db('SELECT role, COUNT(*) as cnt FROM users GROUP BY role') or []
     role_counts = {r['role']: r['cnt'] for r in role_counts_raw}
 
     from utils.permissions import SYSTEM_ACTIONS, ALL_ROLES, get_permissions_matrix
     permissions_matrix = get_permissions_matrix()
-    
+
     return render_template('admin/permissions.html',
                            current_user=user,
                            users=users_list,
@@ -1295,7 +1337,6 @@ def permissions():
                            all_roles=ALL_ROLES,
                            permissions_matrix=permissions_matrix)
 
-
 @admin_bp.route('/permissions/save-matrix', methods=['POST'])
 @role_required('system_admin')
 def save_permission_matrix():
@@ -1306,14 +1347,14 @@ def save_permission_matrix():
             a_key = a_obj['key']
             field_name = f'perm_{r_key}_{a_key}'
             is_allowed = 1 if request.form.get(field_name) else 0
-            
+
             if r_key == 'system_admin':
                 is_allowed = 1
-                
+
             execute_db('''
                 INSERT INTO role_permissions (role, action, is_allowed) VALUES (%s, %s, %s) ON CONFLICT (role, action) DO UPDATE SET is_allowed = EXCLUDED.is_allowed
             ''', (r_key, a_key, is_allowed))
-            
+
     try:
         from utils.permissions import invalidate_permissions_cache
         invalidate_permissions_cache()
@@ -1322,7 +1363,6 @@ def save_permission_matrix():
     log_audit('permission_matrix_updated', 'system', 0, 'Action permission matrix updated by Master Admin')
     flash('Role Action Permission Matrix successfully updated and deployed across the platform.', 'success')
     return redirect(url_for('admin.permissions'))
-
 
 @admin_bp.route('/permissions/update-role/<int:user_id>', methods=['POST'])
 @role_required('system_admin')
@@ -1345,7 +1385,7 @@ def update_user_permission(user_id):
         return redirect(url_for('admin.permissions'))
 
     execute_db('''
-        UPDATE users 
+        UPDATE users
         SET role = %s, center_id = %s, designation = %s, updated_at = NOW()
         WHERE id = %s
     ''', (new_role, new_center_id, new_designation, user_id))
@@ -1353,7 +1393,6 @@ def update_user_permission(user_id):
     log_audit('permission_role_updated', 'user', user_id, f'Role changed from {target_user["role"]} to {new_role} by Master Admin')
     flash(f'Permissions and role for @{target_user["username"]} updated to {new_role}.', 'success')
     return redirect(url_for('admin.permissions'))
-
 
 @admin_bp.route('/permissions/toggle-status/<int:user_id>', methods=['POST'])
 @role_required('system_admin')
@@ -1374,7 +1413,6 @@ def toggle_user_permission_status(user_id):
     log_audit('permission_status_toggled', 'user', user_id, f'Account status set to {status_str}')
     flash(f'Account @{target_user["username"]} has been {status_str}.', 'success')
     return redirect(url_for('admin.permissions'))
-
 
 @admin_bp.route('/permissions/reset-password/<int:user_id>', methods=['POST'])
 @role_required('system_admin')
@@ -1398,7 +1436,6 @@ def reset_user_password(user_id):
     log_audit('password_reset_by_master_admin', 'user', user_id, f'Admin @{admin_name} reset password for @{target_user["username"]}')
     flash(f'Password for @{target_user["username"]} has been successfully reset.', 'success')
     return redirect(url_for('admin.permissions'))
-
 
 @admin_bp.route('/referrals')
 @role_required('system_admin', 'region_admin')

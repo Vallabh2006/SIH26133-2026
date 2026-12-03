@@ -301,19 +301,16 @@ DEFAULT_ROLE_PERMISSIONS = {
     }
 }
 
-
 import threading
 
 _permissions_matrix_cache = None
 _permissions_matrix_lock = threading.Lock()
 _permissions_initialized = False
 
-
 def invalidate_permissions_cache():
     global _permissions_matrix_cache
     with _permissions_matrix_lock:
         _permissions_matrix_cache = None
-
 
 def init_permissions_db():
     global _permissions_initialized
@@ -336,7 +333,6 @@ def init_permissions_db():
         _permissions_initialized = True
     except Exception:
         pass
-
 
 def get_permissions_matrix(force_refresh=False):
     global _permissions_matrix_cache
@@ -370,7 +366,6 @@ def get_permissions_matrix(force_refresh=False):
         _permissions_matrix_cache = matrix
         return _permissions_matrix_cache
 
-
 def has_permission(action, user=None):
     if user is None:
         user = get_current_user()
@@ -382,14 +377,12 @@ def has_permission(action, user=None):
         role = user.get('role')
     if role == 'system_admin':
         return True
-    
+
     matrix = get_permissions_matrix()
     return matrix.get(role, {}).get(action, False)
 
-
 def can(action, user=None):
     return has_permission(action, user)
-
 
 def role_required(*roles):
     def decorator(f):
@@ -401,17 +394,16 @@ def role_required(*roles):
                 if request.path.startswith('/dashboard/phc') or request.path.startswith('/phc'):
                     return redirect(url_for('auth.phc_login', next=request.url))
                 return redirect(url_for('auth.login', next=request.url))
-            
+
             user = get_current_user()
             if not user or user['role'] not in roles:
                 session.clear()
                 flash("Access Denied: Please log in with an account that has the correct permissions.", "error")
                 return redirect(url_for('auth.login'))
-                
+
             return f(*args, **kwargs)
         return decorated_function
     return decorator
-
 
 def permission_required(action):
     def decorator(f):
@@ -419,14 +411,14 @@ def permission_required(action):
         def decorated_function(*args, **kwargs):
             if 'user_id' not in session:
                 return redirect(url_for('auth.login', next=request.url))
-            
+
             user = get_current_user()
             if not user or not has_permission(action, user):
                 flash(f"Permission Denied: Your account role does not have authorization to perform this action ({action}).", "error")
                 if request.is_json:
                     return jsonify({'error': 'Permission denied', 'action': action}), 403
                 return redirect(url_for('auth.app_redirect'))
-                
+
             return f(*args, **kwargs)
         return decorated_function
     return decorator

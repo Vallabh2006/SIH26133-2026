@@ -16,7 +16,7 @@ def dashboard(center_id):
     center = query_db('SELECT * FROM centers WHERE id = %s', (center_id,), one=True)
     if not center:
         abort(404)
-        
+
     queue = query_db("""
         SELECT a.*, p.full_name as patient_name, p.gender, p.blood_group
         FROM appointments a
@@ -24,11 +24,11 @@ def dashboard(center_id):
         WHERE a.center_id = %s
         ORDER BY a.urgency ASC, a.slot_time ASC LIMIT 8
     """, (center_id,)) or []
-    
+
     staff_members = query_db('SELECT id, full_name, role, designation FROM users WHERE center_id = %s ORDER BY full_name ASC', (center_id,)) or []
     patient_count_row = query_db('SELECT COUNT(*) as c FROM patients WHERE center_id = %s', (center_id,), one=True)
     patient_count = patient_count_row['c'] if patient_count_row else 0
-    
+
     inventory_items = query_db('SELECT * FROM inventory_items WHERE center_id = %s ORDER BY quantity ASC LIMIT 6', (center_id,)) or []
 
     stats = {
@@ -48,7 +48,7 @@ def triage(center_id):
     center = query_db('SELECT * FROM centers WHERE id = %s', (center_id,), one=True)
     if not center:
         abort(404)
-        
+
     triage_queue = query_db("""
         SELECT a.*, p.full_name as patient_name, p.gender, p.blood_group, p.is_high_risk,
                u.full_name as doctor_name
@@ -69,7 +69,7 @@ def referrals(center_id):
     center = query_db('SELECT * FROM centers WHERE id = %s', (center_id,), one=True)
     if not center:
         abort(404)
-        
+
     referrals_list = query_db("""
         SELECT r.*, p.full_name as patient_name,
                c_to.name as to_center_name, c_from.name as from_center_name,
@@ -93,6 +93,6 @@ def patients(center_id):
     center = query_db('SELECT * FROM centers WHERE id = %s', (center_id,), one=True)
     if not center:
         abort(404)
-        
+
     patients_list = query_db('SELECT * FROM patients WHERE center_id = %s ORDER BY full_name ASC', (center_id,)) or []
     return render_template('center/patients.html', current_user=user, center=center, patients=patients_list)

@@ -14,7 +14,6 @@ _rate_limit_lock = threading.Lock()
 _request_history = defaultdict(list)
 _last_cleanup = 0
 
-
 def is_rate_limited(key: str, max_requests: int = RATE_LIMIT_MAX_REQUESTS, window_seconds: int = RATE_LIMIT_WINDOW):
     global _last_cleanup
     now = time.time()
@@ -38,7 +37,6 @@ def is_rate_limited(key: str, max_requests: int = RATE_LIMIT_MAX_REQUESTS, windo
         remaining = max_requests - len(timestamps)
         return False, 0, remaining
 
-
 def _cleanup_expired(now: float, window_seconds: int):
     cutoff = now - (window_seconds * 2)
     keys_to_delete = []
@@ -51,12 +49,10 @@ def _cleanup_expired(now: float, window_seconds: int):
     for k in keys_to_delete:
         _request_history.pop(k, None)
 
-
 def check_custom_rate_limit():
     if current_app and not current_app.config.get("RATELIMIT_ENABLED", True):
         return None
 
-    # Completely bypass rate limiting on safe read-only browsing methods
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return None
 

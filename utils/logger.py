@@ -25,12 +25,11 @@ class RequestContextFilter(logging.Filter):
             record.path = "-"
         return True
 
-
 class TerminalColorFormatter(logging.Formatter):
     RESET = "\033[0m"
     BOLD = "\033[1m"
     DIM = "\033[2m"
-    
+
     COLORS = {
         "DEBUG": "\033[36m",
         "INFO": "\033[32m",
@@ -67,7 +66,6 @@ class TerminalColorFormatter(logging.Formatter):
         else:
             return f"[{time_str}] [{levelname:<5}] [{name:<8}] {context_str} {record.getMessage()}"
 
-
 def setup_logging(app=None):
     log_level_name = os.getenv("LOG_LEVEL", "INFO").upper()
     log_level = getattr(logging, log_level_name, logging.INFO)
@@ -91,7 +89,6 @@ def setup_logging(app=None):
         app.logger.setLevel(log_level)
 
     return root_logger
-
 
 def get_logger(name=None):
     if not name or name == "anvaya":

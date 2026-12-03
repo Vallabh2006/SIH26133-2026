@@ -42,7 +42,7 @@
 </div>
 
 <div class="panel"
-    style="margin-bottom: var(--sp-6); border: 1px solid rgba(220, 38, 38, 0.2); background: linear-gradient(180deg, #fff 0%, #fff9f9 100%);">
+    style="margin-bottom: var(--sp-6); border: 1px solid rgba(220, 38, 38, 0.2); background: var(--navy);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-3);">
         <div style="display: flex; align-items: center; gap: 8px;">
             <div>
@@ -62,7 +62,7 @@
         <div
             style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-3);">
             <div
-                style="font-size: var(--fs-xs); text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: var(--sp-2); letter-spacing: 0.5px;">
+                style="font-size: var(--fs-xs); text-transform: none; font-weight: 700; color: var(--muted); margin-bottom: var(--sp-2); letter-spacing: 0.5px;">
                  KnownAllergies
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -88,7 +88,7 @@
         <div
             style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-3);">
             <div
-                style="font-size: var(--fs-xs); text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: var(--sp-2); letter-spacing: 0.5px;">
+                style="font-size: var(--fs-xs); text-transform: none; font-weight: 700; color: var(--muted); margin-bottom: var(--sp-2); letter-spacing: 0.5px;">
                 Chronic Health Conditions
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -144,7 +144,7 @@
             <div
                 style="background: var(--bg); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius); border: 1px solid var(--line);">
                 <span
-                    style="font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase;">PRESCRIBED
+                    style="font-size: 11px; color: var(--muted); font-weight: 700; text-transform: none;">PRESCRIBED
                     MEDICINES:</span>
                 <ul style="font-size: var(--fs-sm); margin: 4px 0 0 var(--sp-4); padding: 0;">
                     {% for med in rx.medicines_parsed %}
@@ -174,7 +174,6 @@
     {% endif %}
 </div>
 
-
 <div class="panel" style="margin-bottom: var(--sp-6);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-4);">
         <div>
@@ -195,10 +194,10 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--sp-2);">
                 <span style="font-family: var(--mono); font-size: var(--fs-xs); font-weight: 700; color: var(--navy);">Ref #{{ ref.id }}</span>
                 <div style="display: flex; gap: 6px;">
-                    <span style="font-size: 10px; text-transform: uppercase; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: {% if ref.urgency == 'critical' %}#fee2e2; color: #991b1b;{% elif ref.urgency == 'high' %}#ffedd5; color: #9a3412;{% elif ref.urgency == 'medium' %}#fef9c3; color: #854d0e;{% else %}#eff6ff; color: #1e40af;{% endif %}">
+                    <span style="font-size: 10px; text-transform: none; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: {% if ref.urgency == 'critical' %}#fee2e2; color: #991b1b;{% elif ref.urgency == 'high' %}#ffedd5; color: #9a3412;{% elif ref.urgency == 'medium' %}#fef9c3; color: #854d0e;{% else %}#eff6ff; color: #1e40af;{% endif %}">
                         {{ ref.urgency }}
                     </span>
-                    <span style="font-size: 10px; text-transform: uppercase; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: {% if ref.status == 'completed' %}#dcfce7; color: #166534;{% elif ref.status in ['in_transit', 'accepted'] %}#dbeafe; color: #1e40af;{% elif ref.status == 'rejected' %}#fee2e2; color: #991b1b;{% else %}#f1f5f9; color: #475569;{% endif %}">
+                    <span style="font-size: 10px; text-transform: none; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: {% if ref.status == 'completed' %}#dcfce7; color: #166534;{% elif ref.status in ['in_transit', 'accepted'] %}#dbeafe; color: #1e40af;{% elif ref.status == 'rejected' %}#fee2e2; color: #991b1b;{% else %}#f1f5f9; color: #475569;{% endif %}">
                         {{ ref.status|replace('_', ' ') }}
                     </span>
                 </div>
@@ -206,12 +205,12 @@
 
             <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3); background: var(--bg); border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: var(--sp-3); font-size: var(--fs-sm);">
                 <div>
-                    <span style="font-size: 10px; color: var(--muted); text-transform: uppercase; display: block;">From</span>
+                    <span style="font-size: 10px; color: var(--muted); text-transform: none; display: block;">From</span>
                     <strong style="color: var(--navy);">{{ ref.from_center_name or ref.from_center }}</strong>
                 </div>
                 <div style="color: var(--muted); font-size: 16px;">&rarr;</div>
                 <div style="text-align: right;">
-                    <span style="font-size: 10px; color: var(--muted); text-transform: uppercase; display: block;">Destination</span>
+                    <span style="font-size: 10px; color: var(--muted); text-transform: none; display: block;">Destination</span>
                     <strong style="color: var(--teal);">{{ ref.to_center_name or ref.to_center }}</strong>
                 </div>
             </div>
@@ -265,7 +264,7 @@
                     <h3 style="font-size: 1.1rem; color: var(--navy); margin: 0 0 4px;">{{ r.title }}</h3>
                     <div style="display: flex; gap: 8px; align-items: center;">
                         <span
-                            style="background: var(--sky); color: var(--navy); padding: 2px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: 700;">
+                            style="background: var(--sky); color: var(--navy); padding: 2px 8px; border-radius: 4px; font-size: 11px; text-transform: none; font-weight: 700;">
                             {{ r.record_type }}
                         </span>
                         <span style="font-size: var(--fs-xs); color: var(--muted); font-family: var(--mono);">Record #{{
@@ -296,14 +295,14 @@
 
                 {% if r.data_parsed and r.data_parsed.vitals %}
                 <div style="margin-bottom: var(--sp-3);">
-                    <strong style="color: var(--navy); font-size: var(--fs-xs); text-transform: uppercase;">Recorded
+                    <strong style="color: var(--navy); font-size: var(--fs-xs); text-transform: none;">Recorded
                         Vitals:</strong>
                     <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: 6px;">
                         {% for k, v in r.data_parsed.vitals.items() %}
                         {% if v %}
                         <div
                             style="background: var(--white); padding: 4px 10px; border-radius: 4px; border: 1px solid var(--line); font-size: var(--fs-xs);">
-                            <span style="color: var(--muted); text-transform: uppercase; font-size: 10px;">{{ k
+                            <span style="color: var(--muted); text-transform: none; font-size: 10px;">{{ k
                                 }}:</span>
                             <strong style="color: var(--navy);">{{ v }}</strong>
                         </div>

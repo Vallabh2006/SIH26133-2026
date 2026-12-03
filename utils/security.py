@@ -33,7 +33,6 @@ KNOWN_VPN_KEYWORDS = [
     'fastly', 'cloudflare', 'akamai', 'aws', 'amazon', 'azure', 'google cloud'
 ]
 
-
 def is_private_ip(ip_str):
     if not ip_str or ip_str in ('localhost', '::1', 'testclient', '127.0.0.1'):
         return True
@@ -49,10 +48,14 @@ def is_private_ip(ip_str):
     except ValueError:
         return True
 
-
 def get_client_ip():
     if not request:
         return '127.0.0.1'
+
+    remote = (request.remote_addr or '127.0.0.1').strip()
+    trust_proxy = is_private_ip(remote) or os.getenv('TRUST_PROXY_HEADERS', 'false').lower() == 'true'
+    if not trust_proxy:
+        return remote
 
     cf_ip = request.headers.get('CF-Connecting-IP')
     if cf_ip and cf_ip.strip():
@@ -71,8 +74,7 @@ def get_client_ip():
         if ips:
             return ips[0]
 
-    return request.remote_addr or '127.0.0.1'
-
+    return remote
 
 def check_ip_lockout(ip=None):
     if ip is None:
@@ -97,7 +99,6 @@ def check_ip_lockout(ip=None):
 
         remaining_attempts = max(0, MAX_FAILED_LOGIN_ATTEMPTS - data.get('failed_count', 0))
         return False, 0, remaining_attempts
-
 
 def record_failed_ip_login(ip=None):
     if ip is None:
@@ -125,7 +126,6 @@ def record_failed_ip_login(ip=None):
             remaining_attempts = MAX_FAILED_LOGIN_ATTEMPTS - data['failed_count']
             return False, 0, remaining_attempts
 
-
 def clear_ip_login_attempts(ip=None):
     if ip is None:
         ip = get_client_ip()
@@ -133,7 +133,6 @@ def clear_ip_login_attempts(ip=None):
         if ip in _ip_lockout_store:
             _ip_lockout_store[ip]['failed_count'] = 0
             _ip_lockout_store[ip]['locked_until'] = 0
-
 
 def check_vpn_proxy(ip=None):
     block_vpn = os.getenv('BLOCK_VPN', 'false').lower() == 'true'
@@ -208,7 +207,6 @@ def check_vpn_proxy(ip=None):
 
     return is_vpn, reason
 
-
 def block_if_vpn():
     is_vpn, reason = check_vpn_proxy()
     if is_vpn:
@@ -224,14 +222,12 @@ def block_if_vpn():
         return render_template('auth/login.html', active_tab='username', form_data={})
     return None
 
-
 def hash_password(password: str) -> str:
     if not password:
         return ""
     salt = os.urandom(16)
-    key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 2000)
-    return f"$pbkdf2-sha256$2000${salt.hex()}${key.hex()}"
-
+    key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120000)
+    return f"$pbkdf2-sha256$120000${salt.hex()}${key.hex()}"
 
 def verify_password(password: str, stored_hash: str, user_id=None) -> bool:
     if not password or not stored_hash:
@@ -274,4 +270,4 @@ def verify_password(password: str, stored_hash: str, user_id=None) -> bool:
             except Exception:
                 return False
 
-    return stored_hash == password
+    return False

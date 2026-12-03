@@ -33,25 +33,25 @@
 
 <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6);">
     <div class="card" style="border-left: 4px solid var(--primary); background: var(--white); padding: var(--sp-4); border-radius: var(--radius); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Primary Health (PHC)</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Primary Health (PHC)</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--primary);">{{ type_stats.get('PHC', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Frontline primary health centres</div>
     </div>
 
     <div class="card" style="border-left: 4px solid var(--red); background: var(--white); padding: var(--sp-4); border-radius: var(--radius); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Hospitals (DH / SDH)</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Hospitals (DH / SDH)</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--red);">{{ type_stats.get('DH', 0) + type_stats.get('SDH', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Secondary & Sub-district referral centers</div>
     </div>
 
     <div class="card" style="border-left: 4px solid var(--amber); background: var(--white); padding: var(--sp-4); border-radius: var(--radius); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Dispensaries & SubCentres</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Dispensaries & SubCentres</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--amber);">{{ type_stats.get('SubCentre', 0) + type_stats.get('Dispensary', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Rural sub-centres and outposts</div>
     </div>
 
     <div class="card" style="border-left: 4px solid var(--teal); background: var(--white); padding: var(--sp-4); border-radius: var(--radius); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Network Status</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Network Status</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--teal);">{{ active_count or 0 }} <span style="font-size: var(--fs-sm); font-weight: 500; color: var(--muted);">/ {{ total_count or 0 }} Active</span></div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">{{ inactive_count or 0 }} deactivated / offline</div>
     </div>
@@ -98,7 +98,7 @@
     </form>
 </div>
 
-<div class="panel" style="background: var(--white); border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden;">
+<div class="panel" style="background: var(--white); border-radius: var(--radius); border: 1px solid var(--line); overflow-x: auto;">
     <div style="padding: var(--sp-4) var(--sp-5); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); background: var(--bg);">
         <div>
             <h3 style="margin: 0; color: var(--navy); font-size: var(--fs-md); font-weight: 700;">

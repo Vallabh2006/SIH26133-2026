@@ -1,20 +1,14 @@
-
-// Synchronize Swipe Refresh & Sidebar state with Native Android Bridge in real time
 function syncSwipeRefreshState(touchTarget) {
   const sidebar = document.getElementById('sidebar') || document.querySelector('.sidebar');
   const isSidebarOpen = !!((sidebar && sidebar.classList.contains('open')) ||
                           document.body.classList.contains('sidebar-open') ||
                           document.documentElement.classList.contains('sidebar-open'));
-  
+
   const inSidebar = touchTarget ? !!touchTarget.closest('#sidebar, .sidebar, .modal, .sidebar-backdrop') : false;
   const isAtTop = (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0) <= 0;
-  
-  // Swipe refresh is ONLY allowed when:
-  // 1. Sidebar is completely closed
-  // 2. Touch is NOT inside sidebar/modal
-  // 3. User is at the absolute top of the page (scrollY == 0)
+
   const canRefresh = !isSidebarOpen && !inSidebar && isAtTop;
-  
+
   const bridge = window.AndroidBridge || window.Android;
   if (bridge) {
     if (typeof bridge.setSidebarOpen === 'function') bridge.setSidebarOpen(isSidebarOpen);
@@ -125,22 +119,7 @@ function showRateLimitBadge(seconds = 30, message = null) {
     badge.setAttribute("role", "alert");
     badge.setAttribute("aria-live", "assertive");
     badge.innerHTML = `
-      <div class="rl-badge-card">
-        <div class="rl-badge-header">
-          <span class="rl-badge-pulse" id="rl-pulse-indicator"></span>
-          <span class="rl-badge-icon">&#9203;</span>
-          <span class="rl-badge-title">Rate Limit Active</span>
-          <button type="button" class="rl-badge-close" onclick="dismissRateLimitBadge()" aria-label="Dismiss">&times;</button>
-        </div>
-        <div class="rl-badge-body">
-          <p class="rl-badge-desc" id="rate-limit-badge-desc">${message || "Maximum 15 requests per 30 seconds allowed."}</p>
-          <div class="rl-timer-row">
-            <span>Cooldown remaining:</span>
-            <span id="rate-limit-countdown" class="rl-countdown-pill">${seconds}s</span>
-          </div>
-        </div>
-      </div>
-    `;
+      <div class="rl-badge-card"> <div class="rl-badge-header"> <span class="rl-badge-pulse" id="rl-pulse-indicator"></span> <span class="rl-badge-icon"></span> <span class="rl-badge-title">Rate Limit Active</span> <button type="button" class="rl-badge-close" onclick="dismissRateLimitBadge()" aria-label="Dismiss">&times;</button> </div> <div class="rl-badge-body"> <p class="rl-badge-desc" id="rate-limit-badge-desc">${message || "Maximum 15 requests per 30 seconds allowed."}</p> <div class="rl-timer-row"> <span>Cooldown remaining:</span> <span id="rate-limit-countdown" class="rl-countdown-pill">${seconds}s</span> </div> </div> </div> `;
     document.body.appendChild(badge);
   }
 
@@ -210,8 +189,9 @@ function showToast(message, type = 'info', duration = 4000) {
 
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  const icons = { info: '', success: '', warning: '', error: '' };
-  toast.innerHTML = `<span>${icons[type] || ''}</span><span>${message}</span>`;
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message == null ? '' : String(message);
+  toast.appendChild(msgSpan);
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -333,7 +313,6 @@ function initNotifications() {
     } catch (e) {}
   }
 
-  // Load notifications once on page load without continuous background polling
   pollNotifications();
   bell.addEventListener('click', () => {
     setTimeout(pollNotifications, 500);
@@ -425,7 +404,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }, true);
 });
 
-
 document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('submit', (e) => {
     const form = e.target;
@@ -451,11 +429,11 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
         submitBtn.disabled = true;
         submitBtn.classList.add('btn-loading');
-        
+
         const isInput = submitBtn.tagName.toLowerCase() === 'input';
         const originalText = isInput ? submitBtn.value : submitBtn.innerHTML;
         submitBtn.setAttribute('data-original-text', originalText);
-        
+
         if (isInput) {
           submitBtn.value = 'Please wait...';
         } else {
@@ -466,7 +444,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Instant Navigation (Fast-Swap / Pjax) Engine with Touchstart Prefetching
 const InstantNav = (function () {
   const _cache = new Map();
   const CACHE_TTL_MS = 180000;
@@ -651,7 +628,6 @@ const InstantNav = (function () {
 
     executeScripts(currentPageContent);
 
-    // Reattach sidebar link listener on any newly rendered navitems
     document.querySelectorAll('.sidebar .navitem').forEach((item) => {
       item.addEventListener('click', () => {
         if (window.innerWidth <= 768 && typeof toggleSidebar === 'function') {
@@ -682,7 +658,6 @@ const InstantNav = (function () {
       syncSwipeRefreshState(e.target);
     }, { passive: true, capture: true });
 
-    // Intercept clicks on eligible links for instantaneous fast swap
     document.addEventListener('click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
         return;
@@ -694,7 +669,6 @@ const InstantNav = (function () {
       }
     });
 
-    // Handle back / forward browser & APK navigation
     window.addEventListener('popstate', () => {
       navigate(window.location.href, false);
     });
@@ -708,7 +682,6 @@ const InstantNav = (function () {
   };
 })();
 
-// Mobile Double-Tap & Rapid Click Protection on SAME element
 (function () {
   let lastClickTime = 0;
   let lastTarget = null;
@@ -719,7 +692,6 @@ const InstantNav = (function () {
 
     const now = Date.now();
 
-    // Prevent duplicate rapid double-tap on the exact same element within 350ms
     if (clickable === lastTarget && now - lastClickTime < 350) {
       e.preventDefault();
       e.stopPropagation();
@@ -731,7 +703,6 @@ const InstantNav = (function () {
   }, true);
 })();
 
-// Real-Time Dashboard Sync on tab focus
 (function initDashboardAutoSync() {
   const path = window.location.pathname;
   const isDashboard = path.includes('/dashboard') || path === '/phc' || path.startsWith('/phc/');
@@ -742,7 +713,7 @@ const InstantNav = (function () {
 
   async function checkVersion() {
     const now = Date.now();
-    if (now - lastCheckedTime < 60000) return; // Throttle to at most once per minute
+    if (now - lastCheckedTime < 60000) return;
     lastCheckedTime = now;
     try {
       const res = await fetch('/api/dashboard/version', { credentials: 'same-origin' });
@@ -760,11 +731,10 @@ const InstantNav = (function () {
         }, 1200);
       }
     } catch (e) {
-      // Ignore network blips
+
     }
   }
 
-  // Check on tab visible switch
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkVersion();

@@ -1,5 +1,5 @@
 
-# Anvaya Vistara - Rural Healthcare Platform
+# Anvaya Vistara - Rural Healthcare Platform (v1.1.7)
 
 ## 1. Project Overview
 
@@ -17,13 +17,14 @@ Anvaya Vistara is an integrated multi-tiered healthcare management platform desi
 
 - **OPD Queue & Token Management** - Triage-priority token generation (`OPD-001`, `EMG-001`, `REF-001`), queue status progression (`scheduled -> checked_in -> in_progress -> completed / no_show`), live public display board polling, and estimated wait time.
 - **Inter-Hospital Referral Tracking** - Visual 5-stage referral stepper and 1-click priority destination queue auto-enqueue between PHCs, CHCs, and District Hospitals.
-- **Teleconsultation** - Real-time text-based chat rooms between clinicians and patients with session management, message polling, diagnosis, and prescription on completion.
+- **Teleconsultation** - Real-time text-based chat and WebRTC signaling rooms between clinicians and patients with session management, diagnosis, and prescription on completion.
+- **Interactive Facility Map** - Local Leaflet-powered facility locator with OpenStreetMap tiles, GPS/manual pinning, proximity sorting, and facility type filters.
 - **2-Step Password Reset & Privacy** - Masked email privacy protection (e.g. `va*****a@g***l.com`) and mandatory 2-step OTP verification before password creation.
-- **Role-Based Access Control (RBAC)** - Configurable permission matrix across 11 roles and 15 action scopes, editable from the admin UI.
-- **Audit Logging** - Every sensitive action is recorded with user ID, IP address, and timestamp for compliance.
+- **Role-Based Access Control (RBAC)** - Configurable permission matrix across 11 roles and 15 action scopes, with strict facility (`center_id`) scoping for PHC/Regional Administrators.
+- **Audit Logging** - Every sensitive action is recorded with user ID, IP address, formatted event details, and timestamp for compliance.
 - **Structured Logging** - Colored, formatted log output with per-module loggers and log-level control.
-- **Rate Limiting & IP Security** - Per-endpoint rate limits via Flask-Limiter, IP lockout on repeated login failures, and optional VPN blocking.
-- **Internationalization (i18n)** - Hindi (`hi`) and English (`en`) language support via JSON translation files.
+- **Rate Limiting & IP Security** - Per-endpoint rate limits via Flask-Limiter, IP lockout on repeated login/OTP failures, strict CSP/CORS headers, and optional VPN blocking.
+- **Internationalization (i18n)** - English (`en`), Hindi (`hi`), Gujarati (`gu`), and Hinglish (`hinglish`) language support via JSON translation files.
 - **Time Sync & Validation** - Server-side world clock endpoint (`/api/time`) for client synchronization and past-slot booking prevention.
 - **Progressive Web App (PWA)** - Installable via manifest with offline caching through a service worker.
 - **Android App** - Native WebView wrapper with JavaScript bridge for notifications and navigation.
@@ -124,17 +125,18 @@ Environment variables are loaded via `python-dotenv` from `.env`. See [`.env.exa
 
 | Variable | Purpose |
 |---|---|
-| `SECRET_KEY` | Flask session encryption key (**required**) |
+| `SECRET_KEY` | Flask session signing key (**required**; ephemeral random fallback if unset) |
+| `PORT` | Application server port (default: `5000`) |
 | `DB_TYPE` | Database backend (`postgres`) |
-| `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DB` | PostgreSQL / Supabase connection |
+| `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD`, `PG_DB`, `PG_SSLMODE` | PostgreSQL connection settings |
 | `SESSION_TYPE` | Session backend (`cookie` for stateless, `filesystem`, or `redis`) |
-| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER` | Mailjet API credentials and sender address |
-| `RATELIMIT_ENABLED`, `RATELIMIT_DEFAULT` | Rate limiting toggle and default limits |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`, `MAIL_SENDER_NAME` | Mailjet / SMTP credentials and sender identity |
+| `RATELIMIT_ENABLED`, `RATELIMIT_DEFAULT`, `RATELIMIT_STORAGE_URI` | Rate limiting toggle, default limits, and storage backend |
 | `BLOCK_VPN` | Toggle VPN/proxy blocking on auth routes |
-| `OTP_VALIDITY_SECONDS` | OTP expiry duration (default: 600s) |
+| `OTP_VALIDITY_SECONDS` | OTP expiry duration (default: `600`) |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed CORS origins |
+| `LOG_LEVEL`, `COLOR_LOGS` | Structured logger verbosity and ANSI color toggle |
 | `FLASK_ENV` | `development` or `production` (controls debug mode, rate limits) |
-
-For Cloudflare Workers deployment, copy `wrangler.jsonc.example` to `wrangler.jsonc` and fill in your secrets.
 
 ---
 
@@ -146,10 +148,10 @@ Anvaya-Vistara/
 |-- .env.example
 |-- app.py
 |-- config.py
-|-- worker.py
-|-- wrangler.jsonc.example
+|-- main.py
+|-- package.json
 |-- pyproject.toml
-|-- docker-compose.yml
+|-- requirements.txt
 |-- postgres_sample.sql
 |
 |-- android/
@@ -181,6 +183,8 @@ Anvaya-Vistara/
 |-- static/
 |   |-- js/
 |   |   |-- main.js
+|   |-- vendor/
+|   |   |-- leaflet/
 |   |-- icons/
 |   |-- styles.css
 |   |-- manifest.json
@@ -202,7 +206,9 @@ Anvaya-Vistara/
 |
 |-- translations/
 |   |-- en.json
+|   |-- gu.json
 |   |-- hi.json
+|   |-- hinglish.json
 |
 |-- utils/
     |-- __init__.py
@@ -227,46 +233,41 @@ Anvaya-Vistara/
 
 | Layer | Technology |
 |---|---|
-| **Backend** | Python 3.13+, Flask 3.1 |
-| **Database** | PostgreSQL (Supabase-hosted), pg8000 |
-| **Hosting** | Cloudflare Workers (Python Workers), Hyperdrive |
-| **Frontend** | HTML5, Vanilla CSS3, JavaScript (server-rendered via Jinja2) |
+| **Backend** | Python 3.12+, Flask 3.1, Gunicorn |
+| **Database** | PostgreSQL, psycopg2-binary / pg8000 |
+| **Hosting** | Linux VM (`systemd` + Gunicorn) behind Cloudflare Tunnel |
+| **Frontend** | HTML5, Responsive CSS3, Vanilla JavaScript (Jinja2) |
 | **PWA** | Service Worker, Web App Manifest |
 | **Android** | Native WebView wrapper (Java, Android SDK 34) |
-| **Email** | Mailjet REST API |
-| **Auth & Security** | bcrypt, PyOTP, Flask-WTF (CSRF), signed cookie sessions |
-| **Rate Limiting** | Flask-Limiter (in-memory) |
-| **i18n** | JSON translation files (English, Hindi) |
+| **Email** | Mailjet REST API / SMTP |
+| **Auth & Security** | PBKDF2-SHA256 (120k iter), bcrypt, PyOTP, Flask-WTF (CSRF), signed cookie sessions |
+| **Rate Limiting** | Flask-Limiter |
+| **i18n** | JSON translation files (English, Hindi, Gujarati, Hinglish) |
 
 ---
 
 ## 6. Getting Started
 
 ### Prerequisites
-- Python 3.13+
-- PostgreSQL database (Supabase project or local)
+- Python 3.12+
+- PostgreSQL database
 - Mailjet account (for transactional email)
-- Cloudflare account (for Workers deployment)
 
 ### Local Development
 1. Clone the repository
 2. Copy `.env.example` to `.env` and fill in your credentials
-3. Install dependencies: `pip install -e .`
+3. Install dependencies: `pip install -r requirements.txt`
 4. Run the dev server: `python app.py`
-
-### Cloudflare Workers Deployment
-1. Copy `wrangler.jsonc.example` to `wrangler.jsonc` and fill in secrets
-2. Deploy: `npx wrangler deploy`
 
 ### Android App
 1. Open the `android/` directory in Android Studio
-2. Build the APK: `./gradlew assembleRelease`
+2. Build the APK: `gradle assembleDebug` (or `./gradlew assembleRelease`)
 
 ---
 
 ## 7. Dependencies
 
-All packages are defined in [`pyproject.toml`](pyproject.toml):
+All packages are pinned in [`requirements.txt`](requirements.txt) (and listed in [`pyproject.toml`](pyproject.toml)):
 
 | Package | Purpose |
 |---|---|

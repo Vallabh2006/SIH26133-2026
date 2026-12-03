@@ -16,38 +16,38 @@
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6);">
     <div class="card" style="padding: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase;">Total Network Transfers</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: none;">Total Network Transfers</div>
         <div style="font-size: 1.8rem; font-weight: 800; color: var(--navy); margin-top: 4px;">{{ stats.total }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Across all regional facilities</div>
     </div>
 
     <div class="card" style="padding: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase;">Active In-Flight Transfers</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: none;">Active In-Flight Transfers</div>
         <div style="font-size: 1.8rem; font-weight: 800; color: var(--blue); margin-top: 4px;">{{ stats.active_transfers }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Initiated, accepted, or en-route</div>
     </div>
 
     <div class="card" style="padding: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase;">Critical 108 Cases</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: none;">Critical 108 Cases</div>
         <div style="font-size: 1.8rem; font-weight: 800; color: #dc2626; margin-top: 4px;">{{ stats.critical }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Emergency high-acuity cases</div>
     </div>
 
     <div class="card" style="padding: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase;">Ambulance En-Route</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: none;">Ambulance En-Route</div>
         <div style="font-size: 1.8rem; font-weight: 800; color: #d97706; margin-top: 4px;">{{ stats.in_transit }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Vehicles actively transporting</div>
     </div>
 
     <div class="card" style="padding: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase;">Completed & Discharged</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: none;">Completed & Discharged</div>
         <div style="font-size: 1.8rem; font-weight: 800; color: #15803d; margin-top: 4px;">{{ stats.completed }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Resolved or counter-referred</div>
     </div>
 </div>
 
-<div class="card" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden;">
-    
+<div class="card" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow-x: auto;">
+
     <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--line); background: var(--bg); flex-wrap: wrap; gap: var(--sp-3);">
         <div style="font-weight: 700; color: var(--navy); font-size: var(--fs-sm);">
             Network Transfer Log ({{ referrals|length }} Records)
@@ -70,13 +70,13 @@
         <table style="width: 100%; border-collapse: collapse; text-align: left;">
             <thead>
                 <tr style="background: var(--white); border-bottom: 2px solid var(--line);">
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">ID</th>
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">Patient</th>
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">Originating PHC</th>
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">Destination Hospital</th>
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">Priority</th>
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">Status</th>
-                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase;">Reason & Notes</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">ID</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">Patient</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">Originating PHC</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">Destination Hospital</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">Priority</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">Status</th>
+                    <th style="padding: 12px 16px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: none;">Reason & Notes</th>
                 </tr>
             </thead>
             <tbody>
@@ -99,21 +99,21 @@
                     </td>
                     <td style="padding: 14px 16px;">
                         {% if r.urgency == 'critical' %}
-                            <span class="badge" style="background: #fee2e2; color: #dc2626; font-weight: 800; font-size: 10px; text-transform: uppercase; padding: 4px 8px; border-radius: 4px;">
+                            <span class="badge" style="background: #fee2e2; color: #dc2626; font-weight: 800; font-size: 10px; text-transform: none; padding: 4px 8px; border-radius: 4px;">
                                 Critical
                             </span>
                         {% elif r.urgency == 'high' %}
-                            <span class="badge" style="background: #fef3c7; color: #d97706; font-weight: 700; font-size: 10px; text-transform: uppercase; padding: 4px 8px; border-radius: 4px;">
+                            <span class="badge" style="background: #fef3c7; color: #d97706; font-weight: 700; font-size: 10px; text-transform: none; padding: 4px 8px; border-radius: 4px;">
                                 High
                             </span>
                         {% else %}
-                            <span class="badge" style="background: var(--sky); color: var(--navy); font-weight: 600; font-size: 10px; text-transform: uppercase; padding: 4px 8px; border-radius: 4px;">
+                            <span class="badge" style="background: var(--sky); color: var(--navy); font-weight: 600; font-size: 10px; text-transform: none; padding: 4px 8px; border-radius: 4px;">
                                 Medium
                             </span>
                         {% endif %}
                     </td>
                     <td style="padding: 14px 16px;">
-                        <span class="badge" style="background: rgba(20,121,169,0.1); color: var(--blue); font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 12px; text-transform: uppercase;">
+                        <span class="badge" style="background: rgba(20,121,169,0.1); color: var(--blue); font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 12px; text-transform: none;">
                             {{ r.status | replace('_', ' ') }}
                         </span>
                     </td>

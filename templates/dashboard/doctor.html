@@ -14,15 +14,15 @@
                 Welcome, Dr. {{ current_user.full_name or current_user.username }} &bull; Active OPD & Teleconsultation queue.
             </p>
         </div>
-        <div style="display: flex; gap: var(--sp-3);">
+        <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap;">
             {% if can('create_consultation') %}
-            <a href="/phc/consultation" class="btn btn-primary" style="font-weight: 700; padding: 10px 18px; border-radius: 8px;">
-                + New Consultation
+            <a href="/phc/consultation" class="btn btn-sm btn-primary" style="font-weight: 700; padding: 6px 12px; border-radius: 6px;">
+                + {{ _('nav.consultation') }}
             </a>
             {% endif %}
             {% if can('view_appointments') %}
-            <a href="/phc/queue" class="btn" style="background: var(--bg-surface); color: var(--navy); border: 1px solid var(--line); font-weight: 600; padding: 10px 18px; border-radius: 8px;">
-                Full Queue Board
+            <a href="/phc/queue" class="btn btn-sm" style="background: var(--bg-surface); color: var(--navy); border: 1px solid var(--line); font-weight: 600; padding: 6px 12px; border-radius: 6px;">
+                {{ _('nav.queue') }}
             </a>
             {% endif %}
         </div>
@@ -40,7 +40,7 @@
         <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: var(--fs-sm);">
                 <thead>
-                    <tr style="background: var(--bg-surface); text-align: left; color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase;">
+                    <tr style="background: var(--bg-surface); text-align: left; color: var(--muted); font-size: var(--fs-xs); text-transform: none;">
                         <th style="padding: 10px 12px;">Token</th>
                         <th style="padding: 10px 12px;">Patient</th>
                         <th style="padding: 10px 12px;">Reason / Dept</th>

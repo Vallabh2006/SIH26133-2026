@@ -17,7 +17,6 @@ phc_bp = Blueprint('phc', __name__, url_prefix='/phc')
 
 ALLOWED_ROLES = ('doctor', 'nurse', 'helper', 'ambulance_op', 'care_taker', 'therapist', 'pharmacist', 'lab_technician', 'receptionist', 'system_admin', 'region_admin')
 
-
 def mask_display_name(name):
     if not name:
         return 'Patient'
@@ -25,7 +24,6 @@ def mask_display_name(name):
     if len(parts) == 1:
         return parts[0][0] + '***'
     return f"{parts[0][0]}. {parts[-1]}"
-
 
 @phc_bp.route('/')
 @phc_bp.route('/dashboard')
@@ -35,17 +33,17 @@ def dashboard(username=None):
     user = get_current_user()
     if username and username.strip().lstrip('@') != user.get('username') and user.get('role') not in ('system_admin', 'region_admin'):
         return redirect(f'/phc/@{user.get("username")}')
-        
+
     center_id = get_user_center_id(user)
     from utils.cache import get_cached, set_cached, get_cached_reference
     cache_key = f"dashboard:phc:{center_id}"
     cached = get_cached(cache_key, center_id=center_id)
     if cached:
-        return render_template('phc/dashboard.html', 
-                               current_user=user, 
+        return render_template('phc/dashboard.html',
+                               current_user=user,
                                profile_username=user.get('username'),
-                               center=cached['center'], 
-                               queue=cached['queue'], 
+                               center=cached['center'],
+                               queue=cached['queue'],
                                inventory=cached['inventory'],
                                low_stock_items=cached['low_stock_items'],
                                prescriptions=cached['prescriptions'],
@@ -58,10 +56,10 @@ def dashboard(username=None):
         center = {'id': center_id, 'name': 'Healthcare Facility', 'type': 'PHC', 'region': DEFAULT_DISTRICT}
 
     queue = query_db("""
-        SELECT a.*, p.full_name as patient_name, p.gender, p.dob, p.blood_group, p.is_high_risk 
-        FROM appointments a 
-        LEFT JOIN patients p ON a.patient_id = p.id 
-        WHERE a.center_id = %s 
+        SELECT a.*, p.full_name as patient_name, p.gender, p.dob, p.blood_group, p.is_high_risk
+        FROM appointments a
+        LEFT JOIN patients p ON a.patient_id = p.id
+        WHERE a.center_id = %s
         ORDER BY a.urgency ASC, a.slot_time ASC
     """, (center_id,)) or []
 
@@ -126,18 +124,17 @@ def dashboard(username=None):
         'stats': stats,
     }, center_id=center_id)
 
-    return render_template('phc/dashboard.html', 
-                           current_user=user, 
+    return render_template('phc/dashboard.html',
+                           current_user=user,
                            profile_username=user.get('username'),
-                           center=center, 
-                           queue=queue, 
+                           center=center,
+                           queue=queue,
                            inventory=inventory,
                            low_stock_items=low_stock_items,
                            prescriptions=prescriptions,
                            referrals=referrals,
                            teleconsults=teleconsults,
                            stats=stats)
-
 
 @phc_bp.route('/queue')
 @phc_bp.route('/appointments')
@@ -151,10 +148,10 @@ def queue():
     all_appointments = query_db("""
         SELECT a.*, p.full_name as patient_name, p.gender, p.dob, p.blood_group, p.is_high_risk, p.phone,
                u.full_name as doctor_name, u.designation as doctor_designation
-        FROM appointments a 
-        LEFT JOIN patients p ON a.patient_id = p.id 
+        FROM appointments a
+        LEFT JOIN patients p ON a.patient_id = p.id
         LEFT JOIN users u ON a.doctor_id = u.id
-        WHERE a.center_id = %s 
+        WHERE a.center_id = %s
         ORDER BY a.urgency ASC, a.slot_time ASC
     """, (center_id,)) or []
 
@@ -179,9 +176,9 @@ def queue():
         'avg_wait_min': len(waiting_list) * 12
     }
 
-    return render_template('phc/queue.html', 
-                           current_user=user, 
-                           center=center, 
+    return render_template('phc/queue.html',
+                           current_user=user,
+                           center=center,
                            queue=waiting_list,
                            in_consultation=in_progress_list,
                            completed=completed_list,
@@ -193,7 +190,6 @@ def queue():
                            patients_list=patients_list,
                            doctors_list=doctors_list,
                            stats=stats)
-
 
 @phc_bp.route('/queue/generate-token', methods=['POST'])
 @phc_bp.route('/appointments/book', methods=['POST'])
@@ -232,8 +228,8 @@ def book_appointment():
         return redirect(url_for('phc.queue'))
 
     count_res = query_db("""
-        SELECT COUNT(*) as c FROM appointments 
-        WHERE center_id = %s AND DATE(created_at) = CURDATE()
+        SELECT COUNT(*) as c FROM appointments
+        WHERE center_id = %s AND DATE(created_at) = CURRENT_DATE
     """, (center_id,), one=True)
     next_idx = (count_res['c'] if count_res else 0) + 1
     prefix = 'EMG' if urgency == 1 else ('OPD' if department == 'General OPD' else department[:3].upper())
@@ -267,7 +263,6 @@ def book_appointment():
     flash(f"Token #{token_number} generated successfully for Patient {patient_id}. Added to waiting queue.", 'success')
     return redirect(url_for('phc.queue'))
 
-
 @phc_bp.route('/queue/<int:appointment_id>/update-status', methods=['POST'])
 @phc_bp.route('/queue/<int:appointment_id>/status', methods=['POST'])
 @role_required(*ALLOWED_ROLES)
@@ -297,8 +292,8 @@ def update_appointment_status(appointment_id):
         doctor_id = user['id']
 
     execute_db("""
-        UPDATE appointments 
-        SET status = %s, doctor_id = %s 
+        UPDATE appointments
+        SET status = %s, doctor_id = %s
         WHERE id = %s
     """, (new_status, doctor_id, appointment_id))
 
@@ -334,7 +329,6 @@ def update_appointment_status(appointment_id):
     flash(f"Queue token #{appt.get('token_number') or appointment_id} marked as {new_status.replace('_', ' ').title()}.", "success")
     return redirect(url_for('phc.queue'))
 
-
 @phc_bp.route('/queue/display')
 @role_required(*ALLOWED_ROLES)
 @permission_required('view_appointments')
@@ -343,7 +337,6 @@ def queue_display():
     center_id = get_user_center_id(user)
     center = query_db('SELECT * FROM centers WHERE id = %s', (center_id,), one=True) or {'id': center_id, 'name': 'Healthcare Facility'}
     return render_template('phc/queue_display.html', current_user=user, center=center)
-
 
 @phc_bp.route('/queue/display/data')
 def queue_display_data():
@@ -398,7 +391,6 @@ def queue_display_data():
         'avg_wait_min': max(5, len(waiting_items) * 12)
     })
 
-
 @phc_bp.route('/referrals/<int:referral_id>/enqueue', methods=['POST'])
 @role_required(*ALLOWED_ROLES)
 @permission_required('manage_referrals')
@@ -414,8 +406,8 @@ def enqueue_referral(referral_id):
     patient_id = referral['patient_id']
 
     count_res = query_db("""
-        SELECT COUNT(*) as c FROM appointments 
-        WHERE center_id = %s AND DATE(created_at) = CURDATE()
+        SELECT COUNT(*) as c FROM appointments
+        WHERE center_id = %s AND DATE(created_at) = CURRENT_DATE
     """, (dest_center,), one=True)
     next_idx = (count_res['c'] if count_res else 0) + 1
     token_number = f"REF-{next_idx:03d}"
@@ -437,7 +429,6 @@ def enqueue_referral(referral_id):
     flash(f"Patient successfully enrolled into destination facility OPD Queue with Priority Token #{token_number}!", 'success')
     return redirect(url_for('phc.queue'))
 
-
 @phc_bp.route('/consultation', methods=['GET', 'POST'])
 @phc_bp.route('/consultation/<patient_id>', methods=['GET', 'POST'])
 @role_required('doctor', 'nurse', 'system_admin')
@@ -445,17 +436,17 @@ def enqueue_referral(referral_id):
 def consultation(patient_id=None):
     user = get_current_user()
     center_id = get_user_center_id(user)
-    
+
     if request.method == 'POST':
         data = request.get_json(silent=True) or request.form.to_dict()
         target_patient_id = patient_id or data.get('patient_id')
-        
+
         if not target_patient_id:
             if request.is_json:
                 return jsonify({'ok': False, 'error': 'Patient ID is required.'}), 400
             flash('Patient ID is required.', 'error')
             return redirect(url_for('phc.consultation'))
-            
+
         patient = query_db('SELECT * FROM patients WHERE id = %s', (target_patient_id,), one=True)
         if not patient:
             if request.is_json:
@@ -470,26 +461,26 @@ def consultation(patient_id=None):
         spo2 = data.get('spo2', '').strip()
         temp = data.get('temperature', '').strip()
         meds_text = data.get('medications', '').strip()
-        
+
         vitals = {}
         if bp: vitals['BP'] = bp
         if pulse: vitals['Pulse'] = pulse
         if spo2: vitals['SpO2'] = spo2
         if temp: vitals['Temp'] = temp
-        
+
         record_data = {
             'symptoms': symptoms,
             'notes': diagnosis,
             'vitals': vitals
         }
-        
+
         title = f"OPD Consultation - {diagnosis[:40]}" if diagnosis else f"Clinical Consultation ({datetime.now().strftime('%b %d, %Y')})"
-        
+
         record_id = execute_db("""
             INSERT INTO medical_records (patient_id, record_type, title, data, center_id, created_by)
             VALUES (%s, 'consultation', %s, %s, %s, %s)
         """, (target_patient_id, title, json.dumps(record_data), center_id, user['id']))
-        
+
         med_items = []
         rx_id = None
         if meds_text:
@@ -497,12 +488,12 @@ def consultation(patient_id=None):
                 line = line.strip()
                 if line:
                     med_items.append({'name': line, 'dosage': 'Standard / As advised', 'frequency': 'As directed'})
-            
+
             rx_id = execute_db("""
                 INSERT INTO prescriptions (record_id, patient_id, medicines, notes, prescribed_by, center_id)
                 VALUES (%s, %s, %s, %s, %s, %s)
             """, (record_id, target_patient_id, json.dumps(med_items), f"Prescription for {diagnosis}" if diagnosis else "Clinical Prescription", user['id'], center_id))
-            
+
         execute_db("""
             UPDATE appointments SET status = 'completed'
             WHERE patient_id = %s AND center_id = %s AND status IN ('scheduled', 'checked_in', 'in_progress')
@@ -516,7 +507,7 @@ def consultation(patient_id=None):
             f'Your clinical consultation with Dr. {doctor_name} has been completed. Diagnosis: {diag_summary}. Prescriptions and clinical records updated.',
             '/patient/records'
         )
-        
+
         if request.is_json or request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return jsonify({
                 'ok': True,
@@ -532,14 +523,14 @@ def consultation(patient_id=None):
                     'medicines': med_items
                 }
             })
-            
+
         flash('Consultation & e-Prescription saved successfully.', 'success')
         return redirect(url_for('phc.consultation', patient_id=target_patient_id))
 
     patient = None
     records = []
     prescriptions = []
-    
+
     if patient_id:
         patient = query_db('SELECT * FROM patients WHERE id = %s', (patient_id,), one=True)
         if patient:
@@ -553,12 +544,12 @@ def consultation(patient_id=None):
                 else:
                     r['data_parsed'] = r.get('data', {})
                 records.append(r)
-                
+
             raw_prescriptions = query_db("""
-                SELECT pr.*, u.full_name as doctor_name 
-                FROM prescriptions pr 
-                LEFT JOIN users u ON pr.prescribed_by = u.id 
-                WHERE pr.patient_id = %s 
+                SELECT pr.*, u.full_name as doctor_name
+                FROM prescriptions pr
+                LEFT JOIN users u ON pr.prescribed_by = u.id
+                WHERE pr.patient_id = %s
                 ORDER BY pr.created_at DESC
             """, (patient['id'],)) or []
             for p in raw_prescriptions:
@@ -570,10 +561,9 @@ def consultation(patient_id=None):
                 else:
                     p['medicines_parsed'] = p.get('medicines', [])
                 prescriptions.append(p)
-                
+
     patients_list = query_db('SELECT id, full_name, dob, gender, blood_group FROM patients ORDER BY full_name ASC') or []
     return render_template('phc/consultation.html', current_user=user, patient=patient, patient_id=patient_id, records=records, prescriptions=prescriptions, patients_list=patients_list)
-
 
 @phc_bp.route('/teleconsult')
 @phc_bp.route('/contact')
@@ -615,7 +605,6 @@ def teleconsult():
 
     return render_template('phc/teleconsult.html', current_user=user, teleconsults=teleconsults,
                            specialists=specialists, patients_list=patients_list, stats=stats)
-
 
 @phc_bp.route('/teleconsult/create', methods=['POST'])
 @role_required(*ALLOWED_ROLES)
@@ -661,7 +650,6 @@ def create_teleconsult():
     flash(f'Teleconsultation session requested successfully! Connected to specialist room #{session_id}.', 'success')
     return redirect(url_for('phc.teleconsult_room', session_id=session_id))
 
-
 @phc_bp.route('/teleconsult/room/<int:session_id>')
 def teleconsult_room(session_id):
     user = get_current_user()
@@ -690,7 +678,9 @@ def teleconsult_room(session_id):
         pat = query_db('SELECT id FROM patients WHERE linked_user_id = %s', (user['id'],), one=True)
         if not pat or pat['id'] != session_data['patient_id']:
             abort(403)
-    elif user.get('role') not in ALLOWED_ROLES:
+    elif user.get('role') not in ALLOWED_ROLES or not has_permission('teleconsult', user):
+        abort(403)
+    elif user.get('role') != 'system_admin' and session_data.get('doctor_id') != user.get('id') and session_data.get('center_id') != user.get('center_id'):
         abort(403)
 
     if session_data['status'] == 'requested' and user.get('role') in ('doctor', 'nurse', 'system_admin', 'region_admin'):
@@ -718,10 +708,10 @@ def teleconsult_room(session_id):
         session_data['conditions_list'] = []
 
     patient_records = query_db("""
-        SELECT m.*, u.full_name as doctor_name 
-        FROM medical_records m 
-        LEFT JOIN users u ON m.created_by = u.id 
-        WHERE m.patient_id = %s 
+        SELECT m.*, u.full_name as doctor_name
+        FROM medical_records m
+        LEFT JOIN users u ON m.created_by = u.id
+        WHERE m.patient_id = %s
         ORDER BY m.created_at DESC LIMIT 5
     """, (session_data['patient_id'],)) or []
 
@@ -735,10 +725,10 @@ def teleconsult_room(session_id):
             r['data_parsed'] = r.get('data', {})
 
     prescriptions = query_db("""
-        SELECT pr.*, u.full_name as doctor_name 
-        FROM prescriptions pr 
-        LEFT JOIN users u ON pr.prescribed_by = u.id 
-        WHERE pr.patient_id = %s 
+        SELECT pr.*, u.full_name as doctor_name
+        FROM prescriptions pr
+        LEFT JOIN users u ON pr.prescribed_by = u.id
+        WHERE pr.patient_id = %s
         ORDER BY pr.created_at DESC LIMIT 5
     """, (session_data['patient_id'],)) or []
 
@@ -763,7 +753,6 @@ def teleconsult_room(session_id):
     return render_template('phc/teleconsult_room.html', current_user=user, session=session_data,
                            patient_records=patient_records, prescriptions=prescriptions, messages=messages)
 
-
 @phc_bp.route('/teleconsult/room/<int:session_id>/message', methods=['POST'])
 def send_teleconsult_message(session_id):
     user = get_current_user()
@@ -778,7 +767,9 @@ def send_teleconsult_message(session_id):
         pat = query_db('SELECT id FROM patients WHERE linked_user_id = %s', (user['id'],), one=True)
         if not pat or pat['id'] != session_data['patient_id']:
             return jsonify({'ok': False, 'error': 'Forbidden'}), 403
-    elif user.get('role') not in ALLOWED_ROLES:
+    elif user.get('role') not in ALLOWED_ROLES or not has_permission('teleconsult', user):
+        return jsonify({'ok': False, 'error': 'Forbidden'}), 403
+    elif user.get('role') != 'system_admin' and session_data.get('doctor_id') != user.get('id') and session_data.get('center_id') != user.get('center_id'):
         return jsonify({'ok': False, 'error': 'Forbidden'}), 403
 
     if session_data['status'] == 'completed':
@@ -789,6 +780,8 @@ def send_teleconsult_message(session_id):
 
     if not body:
         return jsonify({'ok': False, 'error': 'Message content cannot be empty'}), 400
+    if len(body) > 4000:
+        return jsonify({'ok': False, 'error': 'Message must be 4000 characters or fewer'}), 400
 
     msg_id = execute_db("""
         INSERT INTO teleconsult_messages (session_id, sender_id, body)
@@ -808,7 +801,6 @@ def send_teleconsult_message(session_id):
         }
     })
 
-
 @phc_bp.route('/teleconsult/room/<int:session_id>/messages')
 def get_teleconsult_messages(session_id):
     user = get_current_user()
@@ -823,7 +815,9 @@ def get_teleconsult_messages(session_id):
         pat = query_db('SELECT id FROM patients WHERE linked_user_id = %s', (user['id'],), one=True)
         if not pat or pat['id'] != session_data['patient_id']:
             return jsonify({'ok': False, 'error': 'Forbidden'}), 403
-    elif user.get('role') not in ALLOWED_ROLES:
+    elif user.get('role') not in ALLOWED_ROLES or not has_permission('teleconsult', user):
+        return jsonify({'ok': False, 'error': 'Forbidden'}), 403
+    elif user.get('role') != 'system_admin' and session_data.get('doctor_id') != user.get('id') and session_data.get('center_id') != user.get('center_id'):
         return jsonify({'ok': False, 'error': 'Forbidden'}), 403
 
     messages = query_db("""
@@ -836,6 +830,80 @@ def get_teleconsult_messages(session_id):
     """, (session_id,)) or []
 
     return jsonify({'ok': True, 'messages': messages})
+
+import threading
+
+_rtc_lock = threading.Lock()
+_rtc_signals = {}
+
+
+def _check_teleconsult_access(session_id):
+    user = get_current_user()
+    if not user:
+        return None, None, (jsonify({'ok': False, 'error': 'Unauthorized'}), 401)
+    session_data = query_db('SELECT * FROM teleconsult_sessions WHERE id = %s', (session_id,), one=True)
+    if not session_data:
+        return user, None, (jsonify({'ok': False, 'error': 'Session not found'}), 404)
+    if user.get('role') == 'patient':
+        pat = query_db('SELECT id FROM patients WHERE linked_user_id = %s', (user['id'],), one=True)
+        if not pat or pat['id'] != session_data['patient_id']:
+            return user, session_data, (jsonify({'ok': False, 'error': 'Forbidden'}), 403)
+    elif user.get('role') not in ALLOWED_ROLES or not has_permission('teleconsult', user):
+        return user, session_data, (jsonify({'ok': False, 'error': 'Forbidden'}), 403)
+    elif user.get('role') != 'system_admin' and session_data.get('doctor_id') != user.get('id') and session_data.get('center_id') != user.get('center_id'):
+        return user, session_data, (jsonify({'ok': False, 'error': 'Forbidden'}), 403)
+    return user, session_data, None
+
+
+@phc_bp.route('/teleconsult/room/<int:session_id>/signal', methods=['POST'])
+def post_teleconsult_signal(session_id):
+    user, session_data, err_resp = _check_teleconsult_access(session_id)
+    if err_resp:
+        return err_resp
+    if session_data.get('status') == 'completed':
+        return jsonify({'ok': False, 'error': 'Session completed'}), 400
+    data = request.get_json(silent=True) or {}
+    sig_type = str(data.get('type') or '').strip()
+    if sig_type not in ('offer', 'answer', 'candidate', 'ready', 'bye'):
+        return jsonify({'ok': False, 'error': 'Invalid signal type'}), 400
+    payload = data.get('payload')
+    if payload is not None:
+        try:
+            if len(json.dumps(payload)) > 32768:
+                return jsonify({'ok': False, 'error': 'Signal payload too large'}), 400
+        except (TypeError, ValueError):
+            return jsonify({'ok': False, 'error': 'Invalid signal payload'}), 400
+    with _rtc_lock:
+        room = _rtc_signals.setdefault(session_id, [])
+        if sig_type in ('offer', 'ready'):
+            room[:] = [m for m in room if not (m['sender_id'] == user['id'] and m['type'] == sig_type)]
+        room.append({
+            'idx': (room[-1]['idx'] + 1) if room else 1,
+            'sender_id': user['id'],
+            'sender_role': user.get('role'),
+            'type': sig_type,
+            'payload': payload,
+            'ts': datetime.now().timestamp(),
+        })
+        if len(room) > 200:
+            _rtc_signals[session_id] = room[-200:]
+    return jsonify({'ok': True})
+
+
+@phc_bp.route('/teleconsult/room/<int:session_id>/signal')
+def get_teleconsult_signals(session_id):
+    user, session_data, err_resp = _check_teleconsult_access(session_id)
+    if err_resp:
+        return err_resp
+    try:
+        since = int(request.args.get('since', 0))
+    except ValueError:
+        since = 0
+    with _rtc_lock:
+        room = _rtc_signals.get(session_id, [])
+        items = [m for m in room if m['idx'] > since and m['sender_id'] != user['id']]
+        last_idx = room[-1]['idx'] if room else since
+    return jsonify({'ok': True, 'signals': items, 'last_idx': last_idx})
 
 
 @phc_bp.route('/teleconsult/room/<int:session_id>/complete', methods=['POST'])
@@ -913,7 +981,6 @@ def complete_teleconsult(session_id):
     flash(f"Teleconsultation #{session_id} successfully concluded and clinical record saved.", "success")
     return redirect(url_for('phc.teleconsult'))
 
-
 @phc_bp.route('/prescriptions')
 @phc_bp.route('/prescriptions/<patient_id>')
 @role_required('doctor', 'nurse', 'system_admin')
@@ -922,7 +989,6 @@ def prescriptions(patient_id=None):
     if patient_id:
         return redirect(url_for('phc.consultation', patient_id=patient_id))
     return redirect(url_for('phc.consultation'))
-
 
 @phc_bp.route('/inventory')
 @role_required(*ALLOWED_ROLES)
@@ -937,9 +1003,9 @@ def inventory():
     centers = get_cached_reference("centers_min", lambda: query_db('SELECT id, name, type FROM centers ORDER BY name ASC') or [])
 
     query = """
-        SELECT i.*, c.name as center_name, c.type as center_type 
-        FROM inventory_items i 
-        LEFT JOIN centers c ON i.center_id = c.id 
+        SELECT i.*, c.name as center_name, c.type as center_type
+        FROM inventory_items i
+        LEFT JOIN centers c ON i.center_id = c.id
         WHERE 1=1
     """
     params = []
@@ -966,17 +1032,17 @@ def inventory():
 
     total_count = len(items)
     low_stock_count = sum(1 for item in items if item['quantity'] <= item['reorder_level'])
-    
+
     categories = get_cached_reference("categories_list", lambda: query_db('SELECT DISTINCT category FROM inventory_items WHERE category IS NOT NULL ORDER BY category ASC') or [])
     categories = [c['category'] for c in categories if c.get('category')]
 
     current_center = next((c for c in centers if c['id'] == selected_center_id), None)
 
-    return render_template('phc/inventory.html', 
-                           current_user=user, 
-                           inventory=items, 
-                           centers=centers, 
-                           selected_center_id=selected_center_id, 
+    return render_template('phc/inventory.html',
+                           current_user=user,
+                           inventory=items,
+                           centers=centers,
+                           selected_center_id=selected_center_id,
                            current_center=current_center,
                            search_q=search_q,
                            status_filter=status_filter,
@@ -984,7 +1050,6 @@ def inventory():
                            categories=categories,
                            low_stock_count=low_stock_count,
                            total_count=total_count)
-
 
 @phc_bp.route('/inventory/export')
 @role_required(*ALLOWED_ROLES)
@@ -997,9 +1062,9 @@ def export_inventory_csv():
     category_filter = request.args.get('category', '').strip()
 
     query = """
-        SELECT i.*, c.name as center_name 
-        FROM inventory_items i 
-        LEFT JOIN centers c ON i.center_id = c.id 
+        SELECT i.*, c.name as center_name
+        FROM inventory_items i
+        LEFT JOIN centers c ON i.center_id = c.id
         WHERE 1=1
     """
     params = []
@@ -1013,7 +1078,7 @@ def export_inventory_csv():
         query += " AND i.category = %s"
         params.append(category_filter)
     query += " ORDER BY i.item_name ASC"
-    
+
     items = query_db(query, tuple(params)) or []
     if status_filter == 'low':
         items = [item for item in items if item['quantity'] <= item['reorder_level']]
@@ -1023,7 +1088,7 @@ def export_inventory_csv():
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(['Facility ID', 'Facility Name', 'Item Name', 'Category', 'Quantity', 'Unit', 'Reorder Level', 'Expiry Date', 'Status'])
-    
+
     for item in items:
         status = 'LOW STOCK' if item['quantity'] <= item['reorder_level'] else 'Adequate'
         exp = item['expiry_date'].strftime('%Y-%m-%d') if item.get('expiry_date') and hasattr(item['expiry_date'], 'strftime') else (str(item.get('expiry_date')) if item.get('expiry_date') else 'N/A')
@@ -1038,11 +1103,10 @@ def export_inventory_csv():
             sanitize_csv_cell(exp),
             sanitize_csv_cell(status)
         ])
-        
+
     csv_data = output.getvalue()
     filename = f"inventory_export_{selected_center_id or 'all'}.csv"
     return Response(csv_data, mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename={filename}'})
-
 
 @phc_bp.route('/inventory/import', methods=['POST'])
 @limiter.limit("30 per hour")
@@ -1053,12 +1117,12 @@ def import_inventory_csv():
     if 'file' not in request.files:
         flash('No file part selected in upload.', 'danger')
         return redirect(url_for('phc.inventory'))
-        
+
     file = request.files['file']
     if file.filename == '':
         flash('No file selected for upload.', 'danger')
         return redirect(url_for('phc.inventory'))
-        
+
     if not file.filename.lower().endswith(('.csv', '.txt')):
         flash('Please upload a valid CSV file (.csv).', 'danger')
         return redirect(url_for('phc.inventory'))
@@ -1075,11 +1139,11 @@ def import_inventory_csv():
         content_str = file.stream.read().decode('utf-8-sig', errors='replace')
         stream = io.StringIO(content_str, newline=None)
         reader = csv.reader(stream)
-        
+
         headers = None
         imported_count = 0
         updated_count = 0
-        
+
         for row in reader:
             if not row or not any(row):
                 continue
@@ -1090,7 +1154,7 @@ def import_inventory_csv():
                     continue
                 else:
                     headers = ['center_id', 'item_name', 'category', 'quantity', 'unit', 'reorder_level', 'expiry_date']
-            
+
             row_dict = {}
             for idx, val in enumerate(row):
                 if idx < len(headers):
@@ -1099,36 +1163,36 @@ def import_inventory_csv():
             item_name = row_dict.get('item name') or row_dict.get('item_name') or row_dict.get('name') or (row[1] if len(row) > 1 else (row[0] if len(row) > 0 else ''))
             if not item_name or item_name.lower() in ('item name', 'item_name', 'name'):
                 continue
-                
+
             center_id = row_dict.get('center id') or row_dict.get('center_id') or row_dict.get('center') or (row[0] if len(row) > 0 and str(row[0]).startswith('FAC-') else default_center_id)
             if not center_id or not str(center_id).startswith('FAC-'):
                 center_id = default_center_id
-                
+
             category = row_dict.get('category') or (row[2] if len(row) > 2 else 'General')
-            
+
             raw_qty = row_dict.get('quantity') or row_dict.get('qty') or (row[3] if len(row) > 3 else '0')
             try:
                 quantity = int(float(raw_qty))
             except Exception:
                 quantity = 0
-                
+
             unit = row_dict.get('unit') or (row[4] if len(row) > 4 else 'units')
             if not unit:
                 unit = 'units'
-                
+
             raw_reorder = row_dict.get('reorder level') or row_dict.get('reorder_level') or row_dict.get('reorder') or (row[5] if len(row) > 5 else '10')
             try:
                 reorder_level = int(float(raw_reorder))
             except Exception:
                 reorder_level = 10
-                
+
             expiry_date = row_dict.get('expiry date') or row_dict.get('expiry_date') or row_dict.get('expiry') or (row[6] if len(row) > 6 else None)
             if expiry_date and len(expiry_date) < 8:
                 expiry_date = None
 
             existing = query_db('SELECT id, quantity FROM inventory_items WHERE center_id = %s AND item_name = %s', (center_id, item_name), one=True)
             if existing:
-                execute_db('UPDATE inventory_items SET quantity = %s, category = %s, unit = %s, reorder_level = %s WHERE id = %s', 
+                execute_db('UPDATE inventory_items SET quantity = %s, category = %s, unit = %s, reorder_level = %s WHERE id = %s',
                            (existing['quantity'] + quantity, category, unit, reorder_level, existing['id']))
                 updated_count += 1
             else:
@@ -1142,7 +1206,6 @@ def import_inventory_csv():
 
     return redirect(url_for('phc.inventory', center_id=default_center_id))
 
-
 @phc_bp.route('/inventory/template')
 @role_required(*ALLOWED_ROLES)
 @permission_required('view_inventory')
@@ -1150,17 +1213,16 @@ def download_inventory_template():
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(['center_id', 'item_name', 'category', 'quantity', 'unit', 'reorder_level', 'expiry_date'])
-    
+
     active_centers = query_db('SELECT id FROM centers WHERE is_active = 1 ORDER BY id ASC LIMIT 2') or []
     c1 = active_centers[0]['id'] if active_centers else 'FAC-BAKROL-01'
     c2 = active_centers[1]['id'] if len(active_centers) > 1 else c1
-    
+
     writer.writerow([c1, 'Paracetamol 500mg Tablets', 'Analgesic', '500', 'tablets', '100', '2027-12-31'])
     writer.writerow([c1, 'Amoxicillin 250mg Capsules', 'Antibiotic', '250', 'capsules', '50', '2027-06-30'])
     writer.writerow([c2, 'Normal Saline 0.9% IV 500ml', 'IV Fluids', '100', 'bottles', '30', '2027-10-31'])
-    
-    return Response(output.getvalue(), mimetype='text/csv', headers={'Content-Disposition': 'attachment; filename=inventory_import_template.csv'})
 
+    return Response(output.getvalue(), mimetype='text/csv', headers={'Content-Disposition': 'attachment; filename=inventory_import_template.csv'})
 
 @phc_bp.route('/referrals')
 @role_required(*ALLOWED_ROLES)
@@ -1242,7 +1304,6 @@ def referrals():
                            centers_list=centers_list, patients_list=patients_list, ambulances=ambulances,
                            stats=stats, active_tab=type_filter, active_status=status_filter)
 
-
 @phc_bp.route('/referrals/create', methods=['POST'])
 @role_required(*ALLOWED_ROLES)
 @permission_required('manage_referrals')
@@ -1296,7 +1357,6 @@ def create_referral():
     flash(f'Referral REF-{ref_id} successfully initiated for transfer to destination center.', 'success')
     return redirect(url_for('phc.referrals'))
 
-
 @phc_bp.route('/referrals/<int:referral_id>/update-status', methods=['POST'])
 @role_required(*ALLOWED_ROLES)
 @permission_required('manage_referrals')
@@ -1337,8 +1397,8 @@ def update_referral_status(referral_id):
         completed_at = datetime.now()
 
     execute_db("""
-        UPDATE referrals 
-        SET status = %s, notes = %s, accepted_by = %s, completed_at = %s 
+        UPDATE referrals
+        SET status = %s, notes = %s, accepted_by = %s, completed_at = %s
         WHERE id = %s
     """, (new_status, appended_notes.strip(), accepted_by, completed_at, referral_id))
 

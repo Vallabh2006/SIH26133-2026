@@ -14,7 +14,6 @@ except ImportError:
     run_sync = None
     to_js = None
 
-
 class CloudflareKVSessionInterface(ServerSideSessionInterface):
     """Flask session interface backed by Cloudflare Workers KV.
     Uses Pyodide JSPI run_sync to execute async KV operations synchronously within WSGI requests.

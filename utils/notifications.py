@@ -3,7 +3,6 @@ from utils.logger import get_logger
 
 logger = get_logger("notifications")
 
-
 def create_notification(user_id, title, body, link=None):
     if not user_id or not title:
         return None
@@ -17,7 +16,6 @@ def create_notification(user_id, title, body, link=None):
     except Exception as e:
         logger.error("Failed to create notification for user %s: %s", user_id, e)
         return None
-
 
 def notify_patient(patient_id, title, body, link=None):
     if not patient_id or not title:

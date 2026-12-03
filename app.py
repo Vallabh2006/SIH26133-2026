@@ -34,7 +34,6 @@ limiter = Limiter(
     strategy="fixed-window"
 )
 
-
 def create_app(config_name=None):
     setup_logging()
     logger = get_logger("app")
@@ -95,7 +94,7 @@ def create_app(config_name=None):
                 dob_date = dob
             else:
                 return str(dob)
-                
+
             today = date.today()
             age_years = today.year - dob_date.year - ((today.month, today.day) < (dob_date.month, dob_date.day))
             return f"{age_years} yrs"
@@ -159,7 +158,7 @@ def create_app(config_name=None):
             "script-src 'self' 'unsafe-inline' https://unpkg.com; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
             "font-src 'self' https://fonts.gstatic.com; "
-            "img-src 'self' data: https://*.tile.openstreetmap.org; "
+            "img-src 'self' data: https://*.tile.openstreetmap.org https://tile.openstreetmap.org; "
             "connect-src 'self'"
         )
         if not app.debug and (request.is_secure or request.headers.get('X-Forwarded-Proto') == 'https'):
@@ -232,12 +231,12 @@ def create_app(config_name=None):
             abort(404)
         if not facility.get('district'):
             facility['district'] = facility.get('region') or facility.get('state') or 'Main Center'
-            
+
         staff_members = query_db('SELECT id, full_name, role, phone, email FROM users WHERE center_id = %s ORDER BY full_name ASC', (facility_id,)) or []
         inventory_items = query_db('SELECT * FROM inventory_items WHERE center_id = %s ORDER BY quantity ASC', (facility_id,)) or []
         pat_count_row = query_db('SELECT COUNT(*) as cnt FROM patients WHERE center_id = %s', (facility_id,), one=True)
         patient_count = pat_count_row['cnt'] if pat_count_row else 0
-        
+
         return render_template('facilities/detail.html', facility=facility, facility_id=facility_id, current_user=user, staff_members=staff_members, inventory_items=inventory_items, patient_count=patient_count)
 
     @app.route('/inventory')
@@ -295,6 +294,11 @@ def create_app(config_name=None):
     def emergency_view_user(username):
         username = username.strip().lstrip('@')
         user = get_current_user()
+        if not user:
+            return redirect(url_for('auth.login', next=request.path))
+        if user.get('role') == 'patient' and user.get('username') != username:
+            flash('Access denied: You can only view your own emergency profile.', 'error')
+            return redirect(f'/emergency/@{user.get("username")}')
         target_user = query_db('SELECT * FROM users WHERE username = %s', (username,), one=True)
         patient = None
         facility = None
@@ -311,9 +315,14 @@ def create_app(config_name=None):
         if not user:
             flash('Please log in to access medical records.', 'error')
             return redirect(url_for('auth.login'))
-        if user.get('role') == 'patient' and user.get('username') != username:
-            flash('Access denied: You are only authorized to view your own medical records.', 'error')
-            return redirect(f'/records/@{user.get("username")}')
+        if user.get('role') == 'patient':
+            if user.get('username') != username:
+                flash('Access denied: You are only authorized to view your own medical records.', 'error')
+                return redirect(f'/records/@{user.get("username")}')
+        else:
+            from utils.permissions import has_permission
+            if not has_permission('view_records', user):
+                abort(403)
         target_user = query_db('SELECT * FROM users WHERE username = %s', (username,), one=True)
         records = []
         prescriptions = []
@@ -333,13 +342,13 @@ def create_app(config_name=None):
                     patient['allergies_list'] = allergies
                 else:
                     patient['allergies_list'] = [DEFAULT_ALLERGIES]
-                    
+
                 raw_prescriptions = query_db("""
-                    SELECT pr.*, u.full_name as doctor_name, c.name as center_name 
-                    FROM prescriptions pr 
-                    LEFT JOIN users u ON pr.prescribed_by = u.id 
-                    LEFT JOIN centers c ON pr.center_id = c.id 
-                    WHERE pr.patient_id = %s 
+                    SELECT pr.*, u.full_name as doctor_name, c.name as center_name
+                    FROM prescriptions pr
+                    LEFT JOIN users u ON pr.prescribed_by = u.id
+                    LEFT JOIN centers c ON pr.center_id = c.id
+                    WHERE pr.patient_id = %s
                     ORDER BY pr.created_at DESC
                 """, (patient['id'],)) or []
                 for p in raw_prescriptions:
@@ -353,11 +362,11 @@ def create_app(config_name=None):
                     prescriptions.append(p)
 
                 raw_records = query_db("""
-                    SELECT m.*, u.full_name as doctor_name, c.name as center_name 
-                    FROM medical_records m 
-                    LEFT JOIN users u ON m.created_by = u.id 
-                    LEFT JOIN centers c ON m.center_id = c.id 
-                    WHERE m.patient_id = %s 
+                    SELECT m.*, u.full_name as doctor_name, c.name as center_name
+                    FROM medical_records m
+                    LEFT JOIN users u ON m.created_by = u.id
+                    LEFT JOIN centers c ON m.center_id = c.id
+                    WHERE m.patient_id = %s
                     ORDER BY m.created_at DESC
                 """, (patient['id'],)) or []
                 for r in raw_records:
@@ -370,7 +379,7 @@ def create_app(config_name=None):
                         r['data_parsed'] = r.get('data', {})
                     r['prescriptions'] = [p for p in prescriptions if p.get('record_id') == r['id']]
                     records.append(r)
-                    
+
                 appointments = query_db('SELECT * FROM appointments WHERE patient_id = %s ORDER BY slot_time DESC', (patient['id'],)) or []
         return render_template('patient/my_records.html', current_user=user, profile_username=username, records=records, target_user=target_user, patient=patient, appointments=appointments, prescriptions=prescriptions)
 
@@ -378,10 +387,13 @@ def create_app(config_name=None):
     def notifications_user(username):
         username = username.strip().lstrip('@')
         user = get_current_user()
-        notifs = []
-        if user:
-            notifs = query_db('SELECT * FROM notifications WHERE user_id = %s ORDER BY created_at DESC LIMIT 50', (user['id'],)) or []
-            execute_db('UPDATE notifications SET is_read = 1 WHERE user_id = %s', (user['id'],))
+        if not user:
+            return redirect(url_for('auth.login', next=request.path))
+        if user.get('username') != username:
+            flash('Access denied: You can only view your own notifications.', 'error')
+            return redirect(f'/notifications/@{user["username"]}')
+        notifs = query_db('SELECT * FROM notifications WHERE user_id = %s ORDER BY created_at DESC LIMIT 50', (user['id'],)) or []
+        execute_db('UPDATE notifications SET is_read = 1 WHERE user_id = %s', (user['id'],))
         return render_template('notifications.html', profile_username=username, notifications=notifs, current_user=user)
 
     @app.route('/notifications')
@@ -399,7 +411,7 @@ def create_app(config_name=None):
         import bcrypt
         from utils.audit import log_audit
         from utils.email_helper import send_email_change_otp
-        
+
         user = get_current_user()
         if not user:
             return redirect(url_for('auth.login'))
@@ -407,6 +419,9 @@ def create_app(config_name=None):
         current_db_user = query_db('SELECT * FROM users WHERE id = %s', (user['id'],), one=True)
         if not current_db_user:
             return redirect(url_for('auth.logout'))
+        if username and username.strip().lstrip('@').lower() != (current_db_user.get('username') or '').lower():
+            flash('Access denied: You can only access your own account settings.', 'error')
+            return redirect(f'/settings/@{current_db_user["username"]}')
 
         patient = None
         facility = None
@@ -419,13 +434,13 @@ def create_app(config_name=None):
                 from utils.id_generator import generate_patient_id
                 pat_id = generate_patient_id()
                 cid = get_user_center_id(current_db_user)
-                execute_db('INSERT INTO patients (id, linked_user_id, full_name, center_id, allergies) VALUES (%s, %s, %s, %s, %s)', 
+                execute_db('INSERT INTO patients (id, linked_user_id, full_name, center_id, allergies) VALUES (%s, %s, %s, %s, %s)',
                            (pat_id, current_db_user['id'], current_db_user['full_name'], cid, json.dumps([DEFAULT_ALLERGIES])))
                 patient = query_db('SELECT * FROM patients WHERE linked_user_id = %s', (current_db_user['id'],), one=True)
 
         if request.method == 'POST':
             errors = []
-            
+
             new_full_name = request.form.get('full_name', '').strip()
             new_username = request.form.get('username', '').strip()
             new_email = request.form.get('email', '').strip().lower()
@@ -436,6 +451,13 @@ def create_app(config_name=None):
 
             if not new_full_name:
                 errors.append('Full Name / Display Name is required.')
+            elif len(new_full_name) > 120:
+                errors.append('Full Name / Display Name must be 120 characters or fewer.')
+
+            if len(new_phone) > 20:
+                errors.append('Phone number must be 20 characters or fewer.')
+            if len(new_designation) > 100:
+                errors.append('Designation must be 100 characters or fewer.')
 
             if not new_username:
                 errors.append('Username is required.')
@@ -458,6 +480,7 @@ def create_app(config_name=None):
                 errors.append('Your current password is required to change your username or display name.')
 
             email_changed = False
+            email_verified_inline = False
             curr_email = (current_db_user.get('email') or '').strip().lower()
             if new_email and new_email != curr_email:
                 email_changed = True
@@ -470,6 +493,10 @@ def create_app(config_name=None):
                     existing_email = query_db('SELECT id FROM users WHERE LOWER(email) = %s AND id != %s', (new_email, current_db_user['id']), one=True)
                     if existing_email:
                         errors.append('Email is already registered with another account.')
+                    elif session.get('settings_email_verified') and session.get('settings_email_target') == new_email:
+                        email_verified_inline = True
+                    else:
+                        errors.append('Please verify your new email address using the Verify OTP button before saving.')
 
             new_pass = request.form.get('new_password', '')
             conf_pass = request.form.get('confirm_password', '')
@@ -494,6 +521,19 @@ def create_app(config_name=None):
             allergies_raw = request.form.get('allergies', '').strip()
             chronic_conditions_raw = request.form.get('chronic_conditions', '').strip()
 
+            if current_db_user['role'] == 'patient':
+                if patient_dob:
+                    from blueprints.auth import parse_flexible_dob
+                    parsed_pat_dob = parse_flexible_dob(patient_dob)
+                    if not parsed_pat_dob:
+                        errors.append('Date of birth must be a valid date (age 0 to 120 years, not in the future).')
+                    else:
+                        patient_dob = parsed_pat_dob
+                if patient_gender not in ('M', 'F', 'Other'):
+                    errors.append('Invalid gender selected.')
+                if patient_blood_group not in ('', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'):
+                    errors.append('Invalid blood group selected.')
+
             if errors:
                 for err in errors:
                     flash(err, 'error')
@@ -509,7 +549,7 @@ def create_app(config_name=None):
                             allergies_list = [x.strip() for x in allergies_raw.split(',') if x.strip()]
                     except Exception:
                         allergies_list = [x.strip() for x in allergies_raw.split(',') if x.strip()]
-                
+
                 if not allergies_list:
                     allergies_list = [DEFAULT_ALLERGIES]
 
@@ -527,10 +567,17 @@ def create_app(config_name=None):
 
                 chronic_conditions_val = json.dumps(conditions_list) if conditions_list else None
 
-                email_to_save = curr_email if email_changed else (new_email or None)
+                email_to_save = new_email if (email_changed and email_verified_inline) else (curr_email if email_changed else (new_email or None))
 
                 execute_db('UPDATE users SET full_name = %s, username = %s, email = %s, phone = %s, lang_pref = %s, designation = %s WHERE id = %s',
                            (new_full_name, new_username, email_to_save, new_phone or None, new_lang, new_designation or None, current_db_user['id']))
+
+                if email_changed and email_verified_inline:
+                    session.pop('settings_email_target', None)
+                    session.pop('settings_email_otp', None)
+                    session.pop('settings_email_expires', None)
+                    session.pop('settings_email_verified', None)
+                    log_audit('email_change_verified', 'user', current_db_user['id'])
 
                 if update_password:
                     hashed = hash_password(new_pass)
@@ -573,7 +620,7 @@ def create_app(config_name=None):
                 patient['allergies_list'] = raw_allergies
             else:
                 patient['allergies_list'] = [DEFAULT_ALLERGIES]
-                
+
             raw_conditions = patient.get('chronic_conditions')
             if isinstance(raw_conditions, str):
                 try:
@@ -589,11 +636,77 @@ def create_app(config_name=None):
         pending_email = session.get('pending_email_change')
         return render_template('settings.html', current_user=current_db_user, profile_username=current_db_user['username'], patient=patient, facility=facility, pending_email=pending_email)
 
+    @app.route('/settings/api/send-email-otp', methods=['POST'])
+    @limiter.limit("5 per minute")
+    def settings_api_send_email_otp():
+        import hashlib
+        import secrets
+        import time
+        from utils.email_helper import send_email_change_otp
+
+        user = get_current_user()
+        if not user:
+            return jsonify({'ok': False, 'error': 'Unauthorized'}), 401
+
+        data = request.get_json(silent=True) or {}
+        new_email = (data.get('email') or '').strip().lower()
+        if not new_email or '@' not in new_email or '.' not in new_email:
+            return jsonify({'ok': False, 'error': 'Please enter a valid email address.'}), 400
+
+        existing = query_db('SELECT id FROM users WHERE LOWER(email) = %s AND id != %s', (new_email, user['id']), one=True)
+        if existing:
+            return jsonify({'ok': False, 'error': 'This email is already registered to another account.'}), 400
+
+        otp_code = str(secrets.randbelow(900000) + 100000)
+        session['settings_email_target'] = new_email
+        session['settings_email_otp'] = hashlib.sha256(otp_code.encode('utf-8')).hexdigest()
+        session['settings_email_expires'] = time.time() + 600
+        session['settings_email_verified'] = False
+        session['settings_email_attempts'] = 0
+
+        send_email_change_otp(new_email, user.get('full_name') or user.get('username'), otp_code)
+        return jsonify({'ok': True, 'message': f'OTP sent to {new_email}.'})
+
+    @app.route('/settings/api/verify-email-otp', methods=['POST'])
+    @limiter.limit("5 per minute")
+    def settings_api_verify_email_otp():
+        import hashlib
+        import hmac
+        import time
+
+        user = get_current_user()
+        if not user:
+            return jsonify({'ok': False, 'error': 'Unauthorized'}), 401
+
+        data = request.get_json(silent=True) or {}
+        entered_otp = (data.get('otp') or '').strip()
+        new_email = (data.get('email') or '').strip().lower()
+
+        target = session.get('settings_email_target')
+        expected = session.get('settings_email_otp')
+        expires = session.get('settings_email_expires', 0)
+
+        if not target or target != new_email:
+            return jsonify({'ok': False, 'error': 'Email changed. Please click Verify again.'}), 400
+        if not expected or time.time() > expires:
+            return jsonify({'ok': False, 'error': 'OTP expired. Please request a new code.'}), 400
+        attempts = int(session.get('settings_email_attempts', 0))
+        if attempts >= 5:
+            session.pop('settings_email_otp', None)
+            return jsonify({'ok': False, 'error': 'Too many failed OTP attempts. Please request a new code.'}), 429
+        entered_hash = hashlib.sha256(entered_otp.encode('utf-8')).hexdigest()
+        if not hmac.compare_digest(entered_hash, str(expected)):
+            session['settings_email_attempts'] = attempts + 1
+            return jsonify({'ok': False, 'error': 'Incorrect 6-digit OTP code.'}), 400
+
+        session['settings_email_verified'] = True
+        return jsonify({'ok': True, 'message': 'Email verified! Click Save Changes to apply.'})
+
     @app.route('/settings/verify-email', methods=['GET', 'POST'])
     def settings_verify_email():
         import time
         from utils.audit import log_audit
-        
+
         user = get_current_user()
         if not user:
             return redirect(url_for('auth.login'))
@@ -657,8 +770,6 @@ def create_app(config_name=None):
         flash('Email address update request has been cancelled.', 'info')
         return redirect('/settings')
 
-
-
     @app.errorhandler(429)
     def ratelimit_handler(e):
         from utils.security import hash_password, verify_password, get_client_ip
@@ -699,8 +810,6 @@ def create_app(config_name=None):
             return jsonify({"error": "Forbidden"}), 403
         return render_template("errors/403.html"), 403
 
-
-
     @app.errorhandler(500)
     def server_error(e):
         logger.error("HTTP 500 Server Error: %s on %s %s", str(e), request.method, request.path, exc_info=True)
@@ -731,7 +840,6 @@ def create_app(config_name=None):
         return send_from_directory(os.path.join(app.root_path, "static"), "anvaya.png", mimetype="image/png")
 
     return app
-
 
 if __name__ == "__main__":
     import logging

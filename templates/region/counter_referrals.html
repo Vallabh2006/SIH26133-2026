@@ -25,25 +25,45 @@
         </div>
 
         {% if counter_referrals and counter_referrals|length > 0 %}
-        <div style="display: flex; flex-direction: column; gap: var(--sp-4);">
-            {% for cr in counter_referrals %}
-            <div class="card" style="padding: var(--sp-4); background: var(--bg-surface); border-radius: 10px; border: 1px solid var(--line);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-2);">
-                    <div style="font-weight: 800; color: var(--navy); font-size: 1.05rem;">
-                        REF-{{ cr.id }}: {{ cr.patient_name }}
-                    </div>
-                    <span class="badge" style="background: #e0f2fe; color: #0369a1; font-weight: 700; padding: 4px 10px; border-radius: 12px;">
-                        Counter-Referred
-                    </span>
-                </div>
-                <div style="font-size: var(--fs-xs); color: var(--muted); margin-bottom: var(--sp-3);">
-                    Specialist Hospital: <strong>{{ cr.specialist_center_name or cr.to_center }}</strong> &rarr; Origin PHC: <strong>{{ cr.phc_center_name or cr.from_center }}</strong>
-                </div>
-                <div style="background: #fff; border-radius: 8px; border: 1px solid var(--line); padding: 12px; font-size: var(--fs-sm); color: var(--navy); line-height: 1.6; white-space: pre-line;">
-                    {{ cr.notes or 'Specialist review completed. Step-down medication and follow-up care advised at primary center.' }}
-                </div>
-            </div>
-            {% endfor %}
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: var(--fs-sm);">
+                <thead>
+                    <tr>
+                        <th>Referral ID</th>
+                        <th>Patient</th>
+                        <th>Specialist Hospital</th>
+                        <th>Origin PHC</th>
+                        <th>Status</th>
+                        <th>Guidance &amp; Instructions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cr in counter_referrals %}
+                    <tr>
+                        <td style="font-weight: 700; font-family: var(--mono); color: var(--navy); white-space: nowrap;">
+                            REF-{{ cr.id }}
+                        </td>
+                        <td style="font-weight: 600; color: var(--navy);">
+                            {{ cr.patient_name or cr.patient_id }}
+                        </td>
+                        <td style="color: var(--navy); font-size: var(--fs-xs);">
+                            {{ cr.specialist_center_name or cr.to_center }}
+                        </td>
+                        <td style="color: var(--muted); font-size: var(--fs-xs);">
+                            {{ cr.phc_center_name or cr.from_center }}
+                        </td>
+                        <td>
+                            <span class="badge" style="background: #e0f2fe; color: #0369a1; font-weight: 700; padding: 4px 10px; border-radius: 12px;">
+                                Counter-Referred
+                            </span>
+                        </td>
+                        <td style="min-width: 240px; max-width: 420px; white-space: pre-line; line-height: 1.5; color: var(--ink);">
+                            {{ cr.notes or 'Specialist review completed. Step-down medication and follow-up care advised at primary center.' }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
         {% else %}
         <div style="text-align: center; padding: var(--sp-8); color: var(--muted);">

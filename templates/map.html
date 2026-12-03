@@ -2,8 +2,8 @@
 {% block page_title %}Healthcare Facility Network Map{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}"/>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
 <style>
 .leaflet-popup-content-wrapper {
     border-radius: 10px;
@@ -45,7 +45,7 @@
     border: 3px solid #ffffff;
     border-radius: 50%;
     box-shadow: 0 0 0 rgba(2, 132, 199, 0.6);
-    animation: pulse-ring 1.8s infinite;
+    
     cursor: grab;
 }
 @keyframes pulse-ring {
@@ -53,7 +53,7 @@
         box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7);
     }
     70% {
-        box-shadow: 0 0 0 16px rgba(2, 132, 199, 0);
+        box-shadow: 0 0 2px 6px rgba(0, 0, 0, 0.12);
     }
     100% {
         box-shadow: 0 0 0 0 rgba(2, 132, 199, 0);
@@ -120,7 +120,7 @@
 </div>
 
 <div class="panel" style="padding: 0; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); margin-bottom: var(--sp-6); box-shadow: 0 4px 16px rgba(0,0,0,0.06);">
-    <div id="facilities-map" style="width: 100%; height: 500px; background: #e5e9ec; cursor: crosshair;"></div>
+    <div id="facilities-map" style="width: 100%; height: clamp(280px, 52vh, 500px); background: #e5e9ec; cursor: crosshair;"></div>
 </div>
 
 <div class="panel" id="selected-facility-card" style="border: 2px solid var(--blue); background: var(--white); margin-bottom: var(--sp-6); scroll-margin-top: 80px;">
@@ -156,14 +156,14 @@
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line);">
         <div style="background: var(--bg); padding: var(--sp-3); border-radius: var(--radius); border: 1px solid var(--line);">
-            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Facility Code / ID</div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: none; font-weight: 600;">Facility Code / ID</div>
             <div id="fac-id" style="font-size: var(--fs-md); font-weight: 700; color: var(--navy); font-family: var(--mono); margin-top: 2px;">
                 {{ initial_fac.id if initial_fac else '-' }}
             </div>
         </div>
 
         <div style="background: var(--bg); padding: var(--sp-3); border-radius: var(--radius); border: 1px solid var(--line);">
-            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Location Coordinates</div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: none; font-weight: 600;">Location Coordinates</div>
             <div id="fac-coords" style="font-size: var(--fs-sm); font-weight: 600; color: var(--ink); font-family: var(--mono); margin-top: 2px;">
                 {% if initial_fac and initial_fac.lat and initial_fac.lng %}
                     {{ initial_fac.lat|round(4) }} N, {{ initial_fac.lng|round(4) }} E
@@ -174,14 +174,14 @@
         </div>
 
         <div style="background: var(--bg); padding: var(--sp-3); border-radius: var(--radius); border: 1px solid var(--line);">
-            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Emergency Helpline</div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: none; font-weight: 600;">Emergency Helpline</div>
             <div id="fac-phone" style="font-size: var(--fs-sm); font-weight: 700; color: var(--navy); margin-top: 2px;">
                 {{ initial_fac.phone or 'Contact not available' }}
             </div>
         </div>
 
         <div style="background: var(--bg); padding: var(--sp-3); border-radius: var(--radius); border: 1px solid var(--line);">
-            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Available Services</div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: none; font-weight: 600;">Available Services</div>
             <div id="fac-services" style="font-size: var(--fs-xs); font-weight: 600; color: var(--ink); margin-top: 2px;">
                 General OPD, Emergency Care, Immunization, Teleconsultation
             </div>
@@ -194,24 +194,31 @@
         <h3 style="margin: 0; color: var(--navy); font-size: var(--fs-md);">Regional Facilities Directory</h3>
         <span id="proximity-sort-note" style="display: none; font-size: var(--fs-xs); color: var(--green); font-weight: 600;">Sorted by distance from your pinned location</span>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-4);" id="facilities-grid">
-        {% for fac in facilities %}
-        <div class="facility-quick-card" id="card-{{ fac.id }}" data-fac-id="{{ fac.id }}" onclick="selectFacility('{{ fac.id }}')">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
-                <strong style="color: var(--navy); font-size: var(--fs-sm);">{{ fac.name }}</strong>
-                <span style="background: var(--sky); color: var(--navy); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;">
-                    {{ fac.type }}
-                </span>
-            </div>
-            <div style="font-size: var(--fs-xs); color: var(--muted); margin-bottom: 6px;">
-                {{ fac.district or fac.region }}, {{ fac.state or 'Gujarat' }} - ID: <span style="font-family: var(--mono);">{{ fac.id }}</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
-                <span class="card-dist-label" style="color: var(--green); font-weight: 600;">Active</span>
-                <span style="color: var(--blue); font-weight: 600;">Center on Map</span>
-            </div>
-        </div>
-        {% endfor %}
+    <div class="table-wrap">
+        <table id="facilities-table">
+            <thead>
+                <tr>
+                    <th>Facility</th>
+                    <th>Type</th>
+                    <th>District / Region</th>
+                    <th>Facility ID</th>
+                    <th>Status / Distance</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="facilities-grid">
+                {% for fac in facilities %}
+                <tr class="facility-quick-row" id="card-{{ fac.id }}" data-fac-id="{{ fac.id }}" onclick="selectFacility('{{ fac.id }}')" style="cursor: pointer;">
+                    <td><strong style="color: var(--navy);">{{ fac.name }}</strong></td>
+                    <td><span class="badge" style="background: var(--sky); color: var(--navy); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">{{ fac.type }}</span></td>
+                    <td style="color: var(--muted);">{{ fac.district or fac.region }}, {{ fac.state or 'Gujarat' }}</td>
+                    <td style="font-family: var(--mono); font-size: var(--fs-xs);">{{ fac.id }}</td>
+                    <td><span class="card-dist-label" style="color: var(--green); font-weight: 600;">Active</span></td>
+                    <td><button type="button" class="btn outline" style="padding: 4px 10px; font-size: 11px;" onclick="event.stopPropagation(); selectFacility('{{ fac.id }}')">Center on Map</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -227,17 +234,26 @@ let userLocationCircle = null;
 let userCoords = null;
 let pinModeActive = false;
 
+function escHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
 function initMap() {
+    if (typeof L === 'undefined') {
+        const el = document.getElementById('facilities-map');
+        if (el) el.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;">Map library failed to load. Please refresh the page.</div>';
+        return;
+    }
     map = L.map('facilities-map').setView([22.5530, 72.9300], 13);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
     }).addTo(map);
 
     const typeColors = {
         'PHC': '#0369a1',
-        
+
         'DH': '#dc2626',
         'Dispensary': '#b45309',
         'SubCentre': '#6d28d9'
@@ -260,11 +276,11 @@ function initMap() {
 
         marker.bindPopup(`
             <div style="font-family:sans-serif; padding:4px;">
-                <strong style="color:#123b54; font-size:13px;">${fac.name}</strong><br>
-                <span style="display:inline-block; margin-top:2px; font-size:10px; background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:600;">${fac.type} - ${fac.id}</span>
-                <p style="margin:6px 0 8px; font-size:11px; color:#647a86; line-height:1.3;">${fac.address}</p>
+                <strong style="color:#123b54; font-size:13px;">${escHtml(fac.name)}</strong><br>
+                <span style="display:inline-block; margin-top:2px; font-size:10px; background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:600;">${escHtml(fac.type)} - ${escHtml(fac.id)}</span>
+                <p style="margin:6px 0 8px; font-size:11px; color:#647a86; line-height:1.3;">${escHtml(fac.address)}</p>
                 <div style="display:flex; gap:6px;">
-                    <button onclick="selectFacility('${fac.id}')" style="background:#1479a9; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:10px; cursor:pointer; font-weight:600;">Select</button>
+                    <button onclick="selectFacility('${escHtml(fac.id)}')" style="background:#1479a9; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:10px; cursor:pointer; font-weight:600;">Select</button>
                     <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" style="background:#f1f5f9; color:#18313f; text-decoration:none; padding:4px 8px; border-radius:4px; font-size:10px; font-weight:600; border:1px solid #cbd5e1;">Navigate</a>
                 </div>
             </div>
@@ -286,6 +302,8 @@ function initMap() {
     } else if (rawFacilities.length > 0) {
         selectFacility(rawFacilities[0].id);
     }
+    setTimeout(() => { if (map) map.invalidateSize(); }, 250);
+    window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
 }
 
 function deg2rad(deg) {
@@ -447,9 +465,9 @@ function getUserLocation() {
 
 function sortAndRenderFacilityCards() {
     const grid = document.getElementById('facilities-grid');
-    const cards = Array.from(grid.getElementsByClassName('facility-quick-card'));
+    const rows = Array.from(grid.getElementsByClassName('facility-quick-row'));
 
-    cards.sort((a, b) => {
+    rows.sort((a, b) => {
         const idA = a.getAttribute('data-fac-id');
         const idB = b.getAttribute('data-fac-id');
         const facA = rawFacilities.find(f => f.id === idA);
@@ -459,17 +477,17 @@ function sortAndRenderFacilityCards() {
         return distA - distB;
     });
 
-    cards.forEach(card => {
-        const facId = card.getAttribute('data-fac-id');
+    rows.forEach(row => {
+        const facId = row.getAttribute('data-fac-id');
         const fac = rawFacilities.find(f => f.id === facId);
         if (fac && typeof fac.distance_km === 'number') {
-            const distLabel = card.querySelector('.card-dist-label');
+            const distLabel = row.querySelector('.card-dist-label');
             if (distLabel) {
                 distLabel.innerText = `${fac.distance_km.toFixed(1)} km away`;
                 distLabel.style.color = 'var(--blue)';
             }
         }
-        grid.appendChild(card);
+        grid.appendChild(row);
     });
 }
 
@@ -478,9 +496,9 @@ function selectFacility(id) {
 
     const { marker, data } = markers[id];
 
-    document.querySelectorAll('.facility-quick-card').forEach(c => c.classList.remove('selected'));
-    const card = document.getElementById(`card-${id}`);
-    if (card) card.classList.add('selected');
+    document.querySelectorAll('.facility-quick-row').forEach(c => c.style.background = '');
+    const row = document.getElementById(`card-${id}`);
+    if (row) row.style.background = 'var(--sky)';
 
     document.getElementById('facility-select').value = id;
 
@@ -500,7 +518,7 @@ function selectFacility(id) {
     }
 
     document.getElementById('fac-call-btn').href = `tel:${data.phone ? data.phone.replace(/[^0-9+]/g, '') : '104'}`;
-    
+
     let destUrl;
     if (userCoords) {
         destUrl = `https://www.google.com/maps/dir/?api=1&origin=${userCoords.lat},${userCoords.lng}&destination=${data.lat},${data.lng}`;
@@ -530,9 +548,13 @@ function filterType(type, btn) {
         const card = document.getElementById(`card-${fac.id}`);
         if (!item) return;
 
-        if (type === 'ALL' || fac.type === type) {
+        const matchesType =
+            type === 'ALL' ||
+            fac.type === type ||
+            (type === 'DH' && (fac.type === 'DH' || fac.type === 'District Hospital'));
+        if (matchesType) {
             item.marker.addTo(map);
-            if (card) card.style.display = 'block';
+            if (card) card.style.display = '';
         } else {
             map.removeLayer(item.marker);
             if (card) card.style.display = 'none';

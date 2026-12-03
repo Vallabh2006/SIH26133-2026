@@ -4,7 +4,6 @@ from utils.db import query_db, execute_db
 
 region_bp = Blueprint('region', __name__, url_prefix='/region')
 
-
 @region_bp.route('/')
 @region_bp.route('/dashboard')
 @role_required('region_admin', 'system_admin')
@@ -13,10 +12,10 @@ def dashboard():
     facilities = query_db('SELECT * FROM centers ORDER BY name ASC') or []
     total_patients_row = query_db('SELECT COUNT(*) as c FROM patients', one=True)
     total_patients = total_patients_row['c'] if total_patients_row else 0
-    
+
     total_staff_row = query_db("SELECT COUNT(*) as c FROM users WHERE role NOT IN ('patient', 'system_admin')", one=True)
     total_staff = total_staff_row['c'] if total_staff_row else 0
-    
+
     active_refs = query_db("SELECT COUNT(*) as c FROM referrals WHERE status IN ('initiated', 'accepted', 'in_transit')", one=True)
     active_referrals = active_refs['c'] if active_refs else 0
 
@@ -30,7 +29,7 @@ def dashboard():
     """) or []
 
     low_inventory = query_db("""
-        SELECT i.*, c.name as center_name 
+        SELECT i.*, c.name as center_name
         FROM inventory_items i
         LEFT JOIN centers c ON i.center_id = c.id
         WHERE i.quantity <= i.reorder_level
@@ -45,7 +44,6 @@ def dashboard():
     }
 
     return render_template('region/dashboard.html', current_user=user, facilities=facilities, stats=stats, recent_referrals=recent_referrals, low_inventory=low_inventory)
-
 
 @region_bp.route('/referrals')
 @role_required('region_admin', 'system_admin')
@@ -87,13 +85,12 @@ def referrals():
 
     return render_template('region/referrals.html', current_user=user, referrals=all_referrals, stats=stats, status_filter=status_filter, urgency_filter=urgency_filter)
 
-
 @region_bp.route('/admissions')
 @role_required('region_admin', 'system_admin')
 def admissions():
     user = get_current_user()
     facility_filter = request.args.get('facility', '').strip()
-    
+
     query = """
         SELECT a.*, p.full_name as patient_name, p.gender, p.dob, p.blood_group, p.is_high_risk,
                c.name as center_name, c.type as center_type,
@@ -108,13 +105,12 @@ def admissions():
     if facility_filter:
         query += " AND a.center_id = %s"
         params.append(facility_filter)
-        
+
     query += " ORDER BY a.urgency ASC, a.slot_time ASC"
     admitted_patients = query_db(query, tuple(params)) or []
     facilities = query_db('SELECT id, name, type FROM centers ORDER BY name ASC') or []
 
     return render_template('region/admissions.html', current_user=user, patients=admitted_patients, facilities=facilities, facility_filter=facility_filter)
-
 
 @region_bp.route('/discharges')
 @role_required('region_admin', 'system_admin')
@@ -122,7 +118,8 @@ def discharges():
     user = get_current_user()
     discharged_cases = query_db("""
         SELECT a.*, p.full_name as patient_name, p.gender, p.blood_group,
-               c.name as center_name, u.full_name as doctor_name
+               c.name as center_name, u.full_name as doctor_name,
+               TO_CHAR(COALESCE(a.updated_at, a.slot_time), 'DD Mon YYYY, HH12:MI AM') as discharge_date_formatted
         FROM appointments a
         LEFT JOIN patients p ON a.patient_id = p.id
         LEFT JOIN centers c ON a.center_id = c.id
@@ -132,7 +129,6 @@ def discharges():
     """) or []
 
     return render_template('region/discharges.html', current_user=user, discharges=discharged_cases)
-
 
 @region_bp.route('/counter-referrals')
 @role_required('region_admin', 'system_admin')

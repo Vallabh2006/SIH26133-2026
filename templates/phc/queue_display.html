@@ -75,7 +75,7 @@
             background: var(--card-light);
             color: var(--text-muted);
             font-size: 13px;
-            text-transform: uppercase;
+            text-transform: none;
         }
         .next-table td {
             padding: 16px 12px;
@@ -107,12 +107,12 @@
 
     <div class="main-container">
         <div>
-            <h2 style="font-size: 20px; color: var(--accent-blue); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">
+            <h2 style="font-size: 20px; color: var(--accent-blue); text-transform: none; letter-spacing: 1px; margin-bottom: 16px;">
                 NOW CALLING / IN CONSULTATION
             </h2>
             <div id="calling-container">
                 <div class="now-calling-card">
-                    <div style="font-size: 14px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 8px;">ACTIVE TOKEN</div>
+                    <div style="font-size: 14px; color: var(--text-muted); text-transform: none; font-weight: 700; margin-bottom: 8px;">ACTIVE TOKEN</div>
                     <div class="token-badge mono">--</div>
                     <h3 style="font-size: 24px; margin-bottom: 6px;">Waiting for next patient...</h3>
                     <p style="color: var(--text-muted); font-size: 16px;">Please stay near the consultation desk.</p>
@@ -122,7 +122,7 @@
 
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h2 style="font-size: 20px; color: var(--accent-gold); text-transform: uppercase; letter-spacing: 1px;">
+                <h2 style="font-size: 20px; color: var(--accent-gold); text-transform: none; letter-spacing: 1px;">
                     NEXT IN LINE
                 </h2>
                 <span id="waiting-count-badge" style="background: var(--card-light); padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 700;">
@@ -167,29 +167,29 @@
         setInterval(updateClock, 1000);
         updateClock();
 
+        const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         async function fetchQueue() {
             try {
                 const res = await fetch('/phc/queue/display/data');
                 const data = await res.json();
 
-                // 1. In consultation
                 const callContainer = document.getElementById('calling-container');
                 if (data.in_consultation && data.in_consultation.length > 0) {
                     callContainer.innerHTML = data.in_consultation.map(c => `
                         <div class="now-calling-card" style="margin-bottom: 16px; ${c.urgency === 1 ? 'border-color: var(--accent-red);' : ''}">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <span style="font-size: 13px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">ACTIVE CONSULTATION</span>
-                                <span style="background: rgba(56, 189, 248, 0.2); color: var(--accent-blue); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;">${c.department}</span>
+                                <span style="font-size: 13px; color: var(--text-muted); text-transform: none; font-weight: 700;">ACTIVE CONSULTATION</span>
+                                <span style="background: rgba(56, 189, 248, 0.2); color: var(--accent-blue); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;">${escHtml(c.department)}</span>
                             </div>
-                            <div class="token-badge mono" style="${c.urgency === 1 ? 'color: var(--accent-red); border-color: var(--accent-red); background: rgba(248, 113, 113, 0.1);' : ''}">${c.token}</div>
-                            <h3 style="font-size: 26px; color: #fff; margin-bottom: 4px;">${c.patient}</h3>
-                            <p style="color: var(--text-muted); font-size: 16px;">Attending Physician: <strong style="color: var(--accent-blue);">${c.doctor}</strong></p>
+                            <div class="token-badge mono" style="${c.urgency === 1 ? 'color: var(--accent-red); border-color: var(--accent-red); background: rgba(248, 113, 113, 0.1);' : ''}">${escHtml(c.token)}</div>
+                            <h3 style="font-size: 26px; color: #fff; margin-bottom: 4px;">${escHtml(c.patient)}</h3>
+                            <p style="color: var(--text-muted); font-size: 16px;">Attending Physician: <strong style="color: var(--accent-blue);">${escHtml(c.doctor)}</strong></p>
                         </div>
                     `).join('');
                 } else {
                     callContainer.innerHTML = `
                         <div class="now-calling-card">
-                            <div style="font-size: 14px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 8px;">ACTIVE TOKEN</div>
+                            <div style="font-size: 14px; color: var(--text-muted); text-transform: none; font-weight: 700; margin-bottom: 8px;">ACTIVE TOKEN</div>
                             <div class="token-badge mono" style="color: var(--text-muted); border-color: var(--card-light); background: transparent;">--</div>
                             <h3 style="font-size: 22px; margin-bottom: 6px;">All Active Consultations Clear</h3>
                             <p style="color: var(--text-muted); font-size: 16px;">Doctor will call the next queued token shortly.</p>
@@ -197,17 +197,16 @@
                     `;
                 }
 
-                // 2. Next in line
                 const nextBody = document.getElementById('next-table-body');
                 if (data.next_in_line && data.next_in_line.length > 0) {
                     nextBody.innerHTML = data.next_in_line.map((item, idx) => `
                         <tr style="${item.urgency === 1 ? 'background: rgba(248, 113, 113, 0.1);' : ''}">
                             <td class="mono" style="font-weight: 800; color: ${item.urgency === 1 ? 'var(--accent-red)' : 'var(--accent-blue)'}; font-size: 20px;">
-                                ${item.token}
+                                ${escHtml(item.token)}
                             </td>
-                            <td style="font-weight: 600; color: #fff;">${item.patient}</td>
-                            <td style="color: var(--text-muted); font-size: 15px;">${item.department}</td>
-                            <td style="text-align: right; color: var(--accent-gold); font-weight: 700;" class="mono">${item.est_time}</td>
+                            <td style="font-weight: 600; color: #fff;">${escHtml(item.patient)}</td>
+                            <td style="color: var(--text-muted); font-size: 15px;">${escHtml(item.department)}</td>
+                            <td style="text-align: right; color: var(--accent-gold); font-weight: 700;" class="mono">${escHtml(item.est_time)}</td>
                         </tr>
                     `).join('');
                 } else {
@@ -218,7 +217,6 @@
                     `;
                 }
 
-                // 3. Stats
                 document.getElementById('waiting-count-badge').innerText = `${data.total_waiting} Waiting`;
                 document.getElementById('avg-wait-ticker').innerText = `Total Waiting: ${data.total_waiting} | Est. Queue Wait Time: ~${data.avg_wait_min} mins`;
 

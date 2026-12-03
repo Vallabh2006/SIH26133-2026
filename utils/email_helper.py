@@ -7,7 +7,6 @@ from mailjet_rest import Client
 from utils.logger import get_logger
 logger = get_logger("email")
 
-# Fallback credentials matching verified Mailjet account
 DEFAULT_MJ_APIKEY = "ad73e1f679e427e116206b84e4c10667"
 DEFAULT_MJ_SECRET = "8d1a07d0cf55d247934b6cb7ea7e5e56"
 DEFAULT_MJ_SENDER = "no-reply@thekatbot.xyz"
@@ -19,7 +18,6 @@ def get_mailjet_credentials():
     sender_email = None
     sender_name = None
 
-    # 1. Try Cloudflare Workers env from request context (WSGI environ)
     if has_request_context():
         try:
             w_env = request.environ.get("workers.env")
@@ -31,7 +29,6 @@ def get_mailjet_credentials():
         except Exception:
             pass
 
-    # 2. Try os.environ
     if not api_key:
         api_key = (
             os.getenv("MAIL_USERNAME")
@@ -53,14 +50,12 @@ def get_mailjet_credentials():
     if not sender_name:
         sender_name = os.getenv("MAIL_SENDER_NAME")
 
-    # 3. Fallback defaults
     api_key = str(api_key or DEFAULT_MJ_APIKEY).strip()
     api_secret = str(api_secret or DEFAULT_MJ_SECRET).strip()
     sender_email = str(sender_email or DEFAULT_MJ_SENDER).strip()
     sender_name = str(sender_name or DEFAULT_MJ_SENDER_NAME).strip()
 
     return api_key, api_secret, sender_email, sender_name
-
 
 def send_email(to: str, subject: str, body: str, html_body: str = None, recipient_name: str = "User") -> bool:
     try:
@@ -125,7 +120,6 @@ def send_email(to: str, subject: str, body: str, html_body: str = None, recipien
         logger.error(f"Failed to send email via Mailjet to {to}: {e}")
         return False
 
-
 def mask_email(email_str: str) -> str:
     if not email_str or '@' not in email_str:
         return email_str or ''
@@ -154,7 +148,6 @@ def mask_email(email_str: str) -> str:
     else:
         return f"{masked_user}@{domain_part}"
 
-
 def send_otp_email(to_email: str, full_name: str, otp_code: str) -> bool:
     subject = f"Anvaya Vistara Verification Code: {otp_code}"
     user_display = full_name or 'User'
@@ -180,7 +173,6 @@ def send_otp_email(to_email: str, full_name: str, otp_code: str) -> bool:
 </html>"""
 
     return send_email(to_email, subject, text_body, html_body, recipient_name=user_display)
-
 
 def send_password_reset_email(to_email: str, full_name: str, otp_code: str) -> bool:
     subject = f"Anvaya Vistara Password Reset: {otp_code}"
@@ -208,7 +200,6 @@ def send_password_reset_email(to_email: str, full_name: str, otp_code: str) -> b
 
     return send_email(to_email, subject, text_body, html_body, recipient_name=user_display)
 
-
 def send_email_change_otp(to_new_email: str, full_name: str, otp_code: str) -> bool:
     subject = f"Anvaya Vistara Email Update Code: {otp_code}"
     user_display = full_name or 'User'
@@ -234,7 +225,6 @@ def send_email_change_otp(to_new_email: str, full_name: str, otp_code: str) -> b
 </html>"""
 
     return send_email(to_new_email, subject, text_body, html_body, recipient_name=user_display)
-
 
 def send_staff_invite_email(to_email: str, full_name: str = None, invite_link: str = None, role: str = None, **kwargs) -> bool:
     link = invite_link or kwargs.get('invite_url') or ''

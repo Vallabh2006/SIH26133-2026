@@ -48,10 +48,10 @@
     </div>
 
     <div style="display: grid; grid-template-columns: 300px 1fr; gap: var(--sp-6); align-items: start;" class="settings-grid">
-        
+
         <div style="display: flex; flex-direction: column; gap: var(--sp-4);">
             <div class="card" style="padding: var(--sp-5); text-align: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-                <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); color: #fff; font-size: 2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--sp-3); box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--sp-3); box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
                     {{ (current_user.full_name[0] if current_user.full_name else current_user.username[0]) | upper }}
                 </div>
                 <h3 style="margin: 0 0 2px; font-size: 1.15rem; color: var(--navy); font-weight: 700;">
@@ -94,7 +94,7 @@
             </div>
 
             <div class="card" style="padding: var(--sp-4); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
-                <div style="font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: var(--sp-2); letter-spacing: 0.05em;">
+                <div style="font-size: var(--fs-xs); font-weight: 700; text-transform: none; color: var(--muted); margin-bottom: var(--sp-2); letter-spacing: 0.05em;">
                     Quick Navigation
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -153,10 +153,25 @@
 
                         <div class="field" style="display: flex; flex-direction: column; gap: 4px;">
                             <label for="email" style="font-size: var(--fs-sm); font-weight: 600; color: var(--navy);">
-                                Email Address <span style="color: var(--muted); font-size: var(--fs-xs); font-weight: 400;">(Changing email requires OTP verification)</span>
+                                Email Address <span style="color: var(--muted); font-size: var(--fs-xs); font-weight: 400;">(Verify with OTP before saving)</span>
                             </label>
-                            <input type="email" id="email" name="email" value="{{ current_user.email or '' }}" placeholder="e.g. name@example.com"
-                                   style="width: 100%; height: 42px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: var(--fs-sm); background: var(--white); outline: none; box-sizing: border-box;">
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="email" id="email" name="email" value="{{ current_user.email or '' }}" placeholder="e.g. name@example.com"
+                                       style="flex: 1; height: 42px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: var(--fs-sm); background: var(--white); outline: none; box-sizing: border-box;">
+                                <button type="button" id="email-verify-btn" onclick="sendInlineEmailOtp()" class="btn btn-sm" style="display: none; height: 42px; padding: 0 14px; background: var(--blue); color: #fff; font-weight: 700;">
+                                    Verify
+                                </button>
+                                <span id="email-verified-badge" style="display: none; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; padding: 6px 10px; border-radius: 6px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap;">
+                                    Verified
+                                </span>
+                            </div>
+                            <div id="email-otp-row" style="display: none; margin-top: 6px; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <input type="text" id="email-otp-input" maxlength="6" placeholder="6-digit OTP" style="width: 130px; height: 36px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: var(--fs-sm); font-family: monospace;">
+                                <button type="button" onclick="confirmInlineEmailOtp()" class="btn btn-sm" style="height: 36px; padding: 0 14px; background: #16a34a; color: #fff; font-weight: 700;">
+                                    Confirm OTP
+                                </button>
+                                <span id="email-otp-msg" style="font-size: var(--fs-xs); color: var(--muted);"></span>
+                            </div>
                         </div>
 
                         <div class="field" style="display: flex; flex-direction: column; gap: 4px;">
@@ -199,8 +214,9 @@
                             <label for="dob" style="font-size: var(--fs-sm); font-weight: 600; color: var(--navy);">
                                 Date of Birth
                             </label>
-                            <input type="date" id="dob" name="dob" min="1900-01-01" value="{{ patient.dob or '' }}"
+                            <input type="date" id="dob" name="dob" min="1906-01-01" value="{{ patient.dob or '' }}"
                                    style="width: 100%; height: 42px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: var(--fs-sm); background: var(--white); outline: none; box-sizing: border-box;">
+                            <small id="dob-age-hint" style="font-size: 11px; color: var(--muted);">Allowed age: 0 to 120 years</small>
                         </div>
 
                         <div class="field" style="display: flex; flex-direction: column; gap: 4px;">
@@ -284,28 +300,30 @@
 
                 <div class="card" id="sec-pref" style="padding: var(--sp-6); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
                     <div style="border-bottom: 1px solid var(--line); padding-bottom: var(--sp-3); margin-bottom: var(--sp-4);">
-                        <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: var(--navy); font-weight: 700;">Regional & Language Preferences</h2>
-                        <p style="margin: 0; color: var(--muted); font-size: var(--fs-xs);">Choose your preferred interface language across the platform.</p>
+                        <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: var(--navy); font-weight: 700;">{{ _('settings_page.regional_section') }}</h2>
+                        <p style="margin: 0; color: var(--muted); font-size: var(--fs-xs);">{{ _('settings_page.regional_desc') }}</p>
                     </div>
 
                     <div class="field" style="display: flex; flex-direction: column; gap: 4px; max-width: 320px;">
                         <label for="lang_pref" style="font-size: var(--fs-sm); font-weight: 600; color: var(--navy);">
-                            Interface Language
+                            {{ _('settings_page.language_label') }}
                         </label>
                         <select id="lang_pref" name="lang_pref" style="width: 100%; height: 42px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: var(--fs-sm); background: var(--white); outline: none; box-sizing: border-box;">
                             <option value="en" {% if current_user.lang_pref == 'en' or session.get('lang') == 'en' %}selected{% endif %}>English (Default)</option>
                             <option value="hi" {% if current_user.lang_pref == 'hi' or session.get('lang') == 'hi' %}selected{% endif %}>हिंदी (Hindi)</option>
                             <option value="gu" {% if current_user.lang_pref == 'gu' or session.get('lang') == 'gu' %}selected{% endif %}>ગુજરાતી (Gujarati)</option>
+                            <option value="hinglish" {% if current_user.lang_pref == 'hinglish' or session.get('lang') == 'hinglish' %}selected{% endif %}>Hinglish (Hindi in English)</option>
                         </select>
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; gap: var(--sp-3); padding-top: var(--sp-2);">
-                    <a href="/app" class="btn" style="padding: 10px 20px; background: var(--bg); color: var(--navy); border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; display: inline-flex; align-items: center;">
-                        Cancel
-                    </a>
-                    <button type="button" onclick="handleSaveProfileClick()" class="btn" style="padding: 10px 28px; background: var(--blue); color: #fff; border: none; border-radius: var(--radius); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; box-shadow: var(--shadow-sm);">
-                        Save Profile Details
+                <div id="settings-unsaved-bar" style="display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 950; background: #0f172a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; padding: 10px 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); align-items: center; gap: 12px; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center;">
+                    <span style="font-size: var(--fs-sm); font-weight: 600;">Unsaved changes</span>
+                    <button type="button" onclick="discardSettingsChanges()" class="btn btn-sm" style="background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 7px 14px;">
+                        Discard
+                    </button>
+                    <button type="button" onclick="handleSaveProfileClick()" class="btn btn-sm" style="background: #2563eb; color: #fff; padding: 7px 18px; font-weight: 700;">
+                        Save Changes
                     </button>
                 </div>
             </form>
@@ -430,6 +448,111 @@
 const originalUsername = "{{ current_user.username }}".toLowerCase();
 const originalFullName = "{{ current_user.full_name }}";
 const originalEmail = "{{ (current_user.email or '') | lower }}";
+let settingsDirty = false;
+let verifiedNewEmail = '';
+
+function markSettingsDirty() {
+    settingsDirty = true;
+    const bar = document.getElementById('settings-unsaved-bar');
+    if (bar) bar.style.display = 'flex';
+}
+
+function discardSettingsChanges() {
+    settingsDirty = false;
+    window.location.reload();
+}
+
+function updateEmailVerifyUi() {
+    const emailEl = document.getElementById('email');
+    const btn = document.getElementById('email-verify-btn');
+    const badge = document.getElementById('email-verified-badge');
+    const otpRow = document.getElementById('email-otp-row');
+    if (!emailEl || !btn || !badge) return;
+    const val = (emailEl.value || '').trim().toLowerCase();
+    const changed = val !== '' && val !== originalEmail;
+    if (!changed) {
+        btn.style.display = 'none';
+        badge.style.display = 'none';
+        if (otpRow) otpRow.style.display = 'none';
+        verifiedNewEmail = '';
+    } else if (verifiedNewEmail === val) {
+        btn.style.display = 'none';
+        badge.style.display = 'inline-block';
+        if (otpRow) otpRow.style.display = 'none';
+    } else {
+        btn.style.display = 'inline-flex';
+        badge.style.display = 'none';
+    }
+}
+
+function sendInlineEmailOtp() {
+    const emailVal = (document.getElementById('email').value || '').trim().toLowerCase();
+    const msgEl = document.getElementById('email-otp-msg');
+    const otpRow = document.getElementById('email-otp-row');
+    fetch('/settings/api/send-email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify({ email: emailVal })
+    }).then(r => r.json()).then(d => {
+        if (otpRow) otpRow.style.display = 'flex';
+        if (msgEl) {
+            msgEl.style.color = d.ok ? '#166534' : '#dc2626';
+            msgEl.textContent = d.ok ? (d.message || 'OTP sent.') : (d.error || 'Failed to send OTP.');
+        }
+    }).catch(() => {});
+}
+
+function confirmInlineEmailOtp() {
+    const emailVal = (document.getElementById('email').value || '').trim().toLowerCase();
+    const otpVal = (document.getElementById('email-otp-input').value || '').trim();
+    const msgEl = document.getElementById('email-otp-msg');
+    fetch('/settings/api/verify-email-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify({ email: emailVal, otp: otpVal })
+    }).then(r => r.json()).then(d => {
+        if (d.ok) {
+            verifiedNewEmail = emailVal;
+            updateEmailVerifyUi();
+        } else if (msgEl) {
+            msgEl.style.color = '#dc2626';
+            msgEl.textContent = d.error || 'Invalid OTP.';
+        }
+    }).catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('profile-settings-form');
+    if (form) {
+        form.querySelectorAll('input, select, textarea').forEach(el => {
+            el.addEventListener('input', () => {
+                markSettingsDirty();
+                if (el.id === 'email') updateEmailVerifyUi();
+            });
+            el.addEventListener('change', () => {
+                markSettingsDirty();
+                if (el.id === 'email') updateEmailVerifyUi();
+            });
+        });
+    }
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (!a || !settingsDirty) return;
+        const href = a.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || a.target === '_blank') return;
+        e.preventDefault();
+        if (confirm('You have unsaved changes. Discard changes and leave this page?')) {
+            settingsDirty = false;
+            window.location.href = href;
+        }
+    }, true);
+    window.addEventListener('beforeunload', (e) => {
+        if (settingsDirty) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+});
 
 function handleSaveProfileClick() {
     const form = document.getElementById('profile-settings-form');
@@ -446,9 +569,17 @@ function handleSaveProfileClick() {
     const nameChanged = currentFullName !== originalFullName;
     const emailChanged = currentEmail !== originalEmail;
 
+    if (emailChanged && currentEmail !== '' && verifiedNewEmail !== currentEmail) {
+        alert('Please click Verify next to the Email field and confirm the OTP before saving.');
+        const btn = document.getElementById('email-verify-btn');
+        if (btn) btn.focus();
+        return;
+    }
+
     if (usernameChanged || nameChanged || emailChanged) {
         openSecurityModal(usernameChanged, nameChanged, emailChanged, currentUsername, currentFullName, currentEmail);
     } else {
+        settingsDirty = false;
         form.submit();
     }
 }
@@ -501,6 +632,7 @@ function submitProfileWithPassword() {
 
     document.getElementById('profile_current_password').value = enteredPass;
     closeSecurityModal();
+    settingsDirty = false;
     document.getElementById('profile-settings-form').submit();
 }
 
@@ -529,7 +661,7 @@ function renderAllergyChips() {
     const container = document.getElementById('allergy-tags-container');
     if (!container) return;
     container.innerHTML = '';
-    
+
     if (allergiesList.length === 0) {
         allergiesList = ['Not Allergic'];
     }
@@ -540,16 +672,16 @@ function renderAllergyChips() {
         chip.setAttribute('data-val', item);
         const isNotAllergic = item === 'Not Allergic';
         chip.style.cssText = `display: inline-flex; align-items: center; gap: 6px; background: ${isNotAllergic ? '#e6f4ea' : '#fce8e6'}; color: ${isNotAllergic ? '#137333' : '#c5221f'}; padding: 4px 10px; border-radius: 16px; font-size: var(--fs-xs); font-weight: 700; border: 1px solid ${isNotAllergic ? '#ceead6' : '#fad2cf'};`;
-        
+
         const textSpan = document.createElement('span');
         textSpan.textContent = item;
-        
+
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.textContent = 'x';
         closeBtn.style.cssText = 'border: none; background: none; color: inherit; cursor: pointer; padding: 0 2px; font-weight: 700; font-size: 14px; line-height: 1;';
         closeBtn.onclick = function() { removeAllergyTag(item); };
-        
+
         chip.appendChild(textSpan);
         chip.appendChild(closeBtn);
         container.appendChild(chip);
@@ -610,8 +742,34 @@ if (inputEl) {
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const dob = document.getElementById('dob');
+    const hint = document.getElementById('dob-age-hint');
     if (dob) {
-        dob.max = new Date().toISOString().split('T')[0];
+        const now = new Date();
+        const maxStr = now.toISOString().split('T')[0];
+        const minDate = new Date(now.getFullYear() - 120, now.getMonth(), now.getDate());
+        const minStr = minDate.toISOString().split('T')[0];
+        dob.max = maxStr;
+        dob.min = minStr;
+        const updateAge = () => {
+            dob.setCustomValidity('');
+            if (!dob.value) {
+                if (hint) { hint.textContent = 'Allowed age: 0 to 120 years'; hint.style.color = 'var(--muted)'; }
+                return;
+            }
+            const d = new Date(dob.value + 'T00:00:00');
+            if (isNaN(d.getTime()) || dob.value > maxStr || dob.value < minStr) {
+                dob.setCustomValidity('Age must be between 0 and 120 years and not in the future.');
+                if (hint) { hint.textContent = 'Invalid date: age must be 0 to 120 years.'; hint.style.color = '#dc2626'; }
+                return;
+            }
+            let age = now.getFullYear() - d.getFullYear();
+            const m = now.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+            if (hint) { hint.textContent = `Age: ${age} years (Allowed: 0–120 years)`; hint.style.color = 'var(--muted)'; }
+        };
+        dob.addEventListener('change', updateAge);
+        dob.addEventListener('input', updateAge);
+        updateAge();
     }
 });
 </script>

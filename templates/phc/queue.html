@@ -27,28 +27,28 @@
     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6);">
     <div class="card" style="padding: var(--sp-4); background: var(--white); border-left: 4px solid var(--blue);">
         <div
-            style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">
+            style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">
             Currently Waiting</div>
         <div style="font-size: 2rem; font-weight: 800; color: var(--navy);">{{ stats.waiting }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">In waiting room</div>
     </div>
     <div class="card" style="padding: var(--sp-4); background: var(--white); border-left: 4px solid #10b981;">
         <div
-            style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">
+            style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">
             In Consultation</div>
         <div style="font-size: 2rem; font-weight: 800; color: #065f46;">{{ stats.in_progress }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Active with physicians</div>
     </div>
     <div class="card" style="padding: var(--sp-4); background: var(--white); border-left: 4px solid #ef4444;">
         <div
-            style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">
+            style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">
             Critical Triage</div>
         <div style="font-size: 2rem; font-weight: 800; color: #991b1b;">{{ stats.critical }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Urgency Priority 1</div>
     </div>
     <div class="card" style="padding: var(--sp-4); background: var(--white); border-left: 4px solid var(--gold);">
         <div
-            style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">
+            style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">
             Est. Wait Time</div>
         <div style="font-size: 2rem; font-weight: 800; color: var(--ink);">~{{ stats.avg_wait_min }} <span
                 style="font-size: 1rem; font-weight: 500;">min</span></div>
@@ -56,7 +56,7 @@
     </div>
     <div class="card" style="padding: var(--sp-4); background: var(--white); border-left: 4px solid var(--teal);">
         <div
-            style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">
+            style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">
             Completed Today</div>
         <div style="font-size: 2rem; font-weight: 800; color: var(--teal);">{{ stats.completed }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Total discharges</div>
@@ -96,25 +96,25 @@
                 <thead>
                     <tr style="background: var(--bg); border-bottom: 2px solid var(--line);">
                         <th
-                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Token</th>
                         <th
-                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Patient Name & ID</th>
                         <th
-                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Department</th>
                         <th
-                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Complaints / Reason</th>
                         <th
-                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Triage Urgency</th>
                         <th
-                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: left; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Est. Wait</th>
                         <th
-                            style="padding: var(--sp-3); text-align: right; font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase;">
+                            style="padding: var(--sp-3); text-align: right; font-size: var(--fs-xs); color: var(--muted); text-transform: none;">
                             Actions</th>
                     </tr>
                 </thead>
@@ -225,7 +225,7 @@
                         style="font-family: var(--mono); font-weight: 800; font-size: var(--fs-md); color: #065f46;">{{
                         c.token_number }}</span>
                     <span
-                        style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase;">In
+                        style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: none;">In
                         Consultation</span>
                 </div>
                 <h4 style="margin: 0 0 4px; color: var(--navy);">{{ c.patient_name or c.patient_id }}</h4>
@@ -335,7 +335,7 @@
                         <td style="padding: var(--sp-3); font-size: var(--fs-xs);">{{ a.department }}</td>
                         <td style="padding: var(--sp-3);">
                             <span
-                                style="padding: 3px 8px; border-radius: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; background: {% if a.status == 'completed' %}#dcfce7; color: #166534;{% elif a.status == 'in_progress' %}#dbeafe; color: #1e40af;{% elif a.status == 'no_show' %}#fee2e2; color: #991b1b;{% elif a.status == 'cancelled' %}#f1f5f9; color: #64748b;{% else %}#fef9c3; color: #854d0e;{% endif %};">
+                                style="padding: 3px 8px; border-radius: 10px; font-size: 11px; text-transform: none; font-weight: 700; background: {% if a.status == 'completed' %}#dcfce7; color: #166534;{% elif a.status == 'in_progress' %}#dbeafe; color: #1e40af;{% elif a.status == 'no_show' %}#fee2e2; color: #991b1b;{% elif a.status == 'cancelled' %}#f1f5f9; color: #64748b;{% else %}#fef9c3; color: #854d0e;{% endif %};">
                                 {{ a.status|replace('_', ' ') }}
                             </span>
                         </td>

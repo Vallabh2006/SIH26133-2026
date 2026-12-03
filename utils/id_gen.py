@@ -12,12 +12,10 @@ def _next_seq(table, prefix_pattern):
     )
     return (row['cnt'] if row else 0) + 1
 
-
 def generate_patient_id(state, facility_code):
     prefix = f"PT-{state}-{facility_code}"
     seq = _next_seq('patients', prefix)
     return f"{prefix}-{seq:04d}"
-
 
 def generate_facility_id(fac_type, region):
     type_code = fac_type[:3].upper()
@@ -25,7 +23,6 @@ def generate_facility_id(fac_type, region):
     prefix = f"FC-{type_code}-{region_code}"
     seq = _next_seq('facilities', prefix)
     return f"{prefix}-{seq:04d}"
-
 
 def generate_staff_id(role, facility_code):
     role_code = role[:3].upper()
@@ -37,7 +34,6 @@ def generate_staff_id(role, facility_code):
     )
     seq = (row['cnt'] if row else 0) + 1
     return f"{prefix}-{seq:04d}"
-
 
 def generate_vehicle_id(region):
     region_code = region[:3].upper()

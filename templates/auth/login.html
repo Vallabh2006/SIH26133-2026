@@ -5,7 +5,7 @@
 {% block body %}
 <div style="display:flex; min-height:100vh; background: var(--bg);">
 
-    <div class="auth-hero-pane" style="flex:1; background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); display:flex; align-items:center; justify-content:center; flex-direction:column; color:var(--white); padding: var(--sp-8);">
+    <div class="auth-hero-pane" style="flex:1; background: var(--navy); display:flex; align-items:center; justify-content:center; flex-direction:column; color:var(--white); padding: var(--sp-8);">
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         <h1 style="color:var(--white); margin-top: var(--sp-4); font-size: var(--fs-2xl); text-align: center;">{{ _('app.name') }}</h1>
         <p style="opacity:0.85; margin-top: var(--sp-2); text-align:center; max-width:380px; font-size: var(--fs-sm); line-height: 1.6;">
@@ -42,7 +42,7 @@
             <form method="POST" id="username-login-form" style="display: {% if active_tab != 'email' %}flex{% else %}none{% endif %}; flex-direction: column; gap: var(--sp-4);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="login_type" value="username">
-                
+
                 <div class="field" style="display: flex; flex-direction: column; gap: 4px;">
                     <label for="username" style="font-size: var(--fs-sm); font-weight: 600; color: var(--navy);">
                         {{ _('auth.username_or_email') }} <span style="color: var(--red);">*</span>
@@ -72,7 +72,7 @@
             <form method="POST" id="email-login-form" style="display: {% if active_tab == 'email' %}flex{% else %}none{% endif %}; flex-direction: column; gap: var(--sp-4);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="login_type" value="email">
-                
+
                 <div class="field" style="display: flex; flex-direction: column; gap: 4px;">
                     <label for="email" style="font-size: var(--fs-sm); font-weight: 600; color: var(--navy);">
                         {{ _('auth.registered_email') }} <span style="color: var(--red);">*</span>
@@ -118,7 +118,7 @@ function switchLoginTab(tab) {
     const userInput = document.getElementById('username');
     const passInput = document.getElementById('password');
     const emailInput = document.getElementById('email');
-    
+
     if (tab === 'email') {
         usernameForm.style.display = 'none';
         emailForm.style.display = 'flex';

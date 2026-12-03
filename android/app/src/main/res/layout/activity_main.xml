@@ -75,7 +75,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="28dp"
             android:backgroundTint="@color/primary"
-            android:text="🔄  Restart App"
+            android:text="  Restart App"
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -86,7 +86,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="⚙️  Server Settings"
+            android:text="  Server Settings"
             android:textColor="@color/accent" />
 
     </LinearLayout>

@@ -27,10 +27,10 @@
 </div>
 
 {% if active_token %}
-<div class="card" style="padding: var(--sp-6); background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; border-radius: var(--radius-lg); margin-bottom: var(--sp-6); box-shadow: var(--shadow-lg);">
+<div class="card" style="padding: var(--sp-6); background: var(--navy); color: #fff; border-radius: var(--radius-lg); margin-bottom: var(--sp-6); box-shadow: var(--shadow-lg);">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-4);">
         <div>
-            <span style="font-size: var(--fs-xs); color: #38bdf8; text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">
+            <span style="font-size: var(--fs-xs); color: #38bdf8; text-transform: none; font-weight: 700; letter-spacing: 1px;">
                 ACTIVE LIVE QUEUE TOKEN
             </span>
             <div style="font-size: 3rem; font-family: var(--mono); font-weight: 800; color: #4ade80; line-height: 1.1; margin: 4px 0;">
@@ -41,7 +41,7 @@
             </div>
         </div>
         <div style="text-align: right;">
-            <span style="padding: 6px 14px; border-radius: 20px; font-size: var(--fs-xs); font-weight: 800; text-transform: uppercase; display: inline-block; background: {% if active_token.status == 'in_progress' %}#4ade80; color: #064e3b;{% else %}#38bdf8; color: #0c4a6e;{% endif %};">
+            <span style="padding: 6px 14px; border-radius: 20px; font-size: var(--fs-xs); font-weight: 800; text-transform: none; display: inline-block; background: {% if active_token.status == 'in_progress' %}#4ade80; color: #064e3b;{% else %}#38bdf8; color: #0c4a6e;{% endif %};">
                 {{ active_token.status|replace('_', ' ') }}
             </span>
             <div style="font-size: 11px; color: #94a3b8; margin-top: 6px;">Slot: {{ active_token.slot_time.strftime('%b %d, %Y - %I:%M %p') }}</div>
@@ -50,7 +50,7 @@
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-4); padding: var(--sp-4); background: rgba(255,255,255,0.05); border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.1);">
         <div>
-            <span style="font-size: 11px; color: #94a3b8; text-transform: uppercase; display: block; margin-bottom: 2px;">Queue Position</span>
+            <span style="font-size: 11px; color: #94a3b8; text-transform: none; display: block; margin-bottom: 2px;">Queue Position</span>
             <strong style="font-size: 1.3rem; color: #fff;">
                 {% if active_token.status == 'in_progress' %}
                     Currently in Consultation Room
@@ -63,7 +63,7 @@
             <span style="font-size: 10px; color: #94a3b8; display: block; margin-top: 2px;">Live waiting room count</span>
         </div>
         <div>
-            <span style="font-size: 11px; color: #94a3b8; text-transform: uppercase; display: block; margin-bottom: 2px;">Estimated Wait Time</span>
+            <span style="font-size: 11px; color: #94a3b8; text-transform: none; display: block; margin-bottom: 2px;">Estimated Wait Time</span>
             <strong style="font-size: 1.3rem; color: #fbbf24;">
                 {% if active_token.status == 'in_progress' %}
                     In Progress
@@ -74,7 +74,7 @@
             <span style="font-size: 10px; color: #94a3b8; display: block; margin-top: 2px;">Calculated: ({{ active_token.patients_ahead }} ahead + 1) &times; ~12m avg</span>
         </div>
         <div>
-            <span style="font-size: 11px; color: #94a3b8; text-transform: uppercase; display: block; margin-bottom: 2px;">Consultation Desk</span>
+            <span style="font-size: 11px; color: #94a3b8; text-transform: none; display: block; margin-bottom: 2px;">Consultation Desk</span>
             <strong style="font-size: 1.1rem; color: #fff;">
                 {% if active_token.doctor_name %}
                     Dr. {{ active_token.doctor_name }}
@@ -106,7 +106,7 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--sp-3); flex-wrap: wrap; gap: var(--sp-2);">
                 <div>
                     <span style="font-family: var(--mono); font-size: var(--fs-xs); font-weight: 800; color: var(--navy);">REF-{{ ref.id }}</span>
-                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; margin-left: 6px; background: {% if ref.urgency == 'critical' %}#fee2e2; color: #991b1b;{% elif ref.urgency == 'high' %}#ffedd5; color: #9a3412;{% else %}#eff6ff; color: #1e40af;{% endif %};">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: none; padding: 2px 8px; border-radius: 4px; margin-left: 6px; background: {% if ref.urgency == 'critical' %}#fee2e2; color: #991b1b;{% elif ref.urgency == 'high' %}#ffedd5; color: #9a3412;{% else %}#eff6ff; color: #1e40af;{% endif %};">
                         {{ ref.urgency }} Urgency
                     </span>
                 </div>
@@ -115,18 +115,18 @@
 
             <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg); padding: var(--sp-3); border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: var(--sp-3);">
                 <div>
-                    <span style="font-size: 10px; color: var(--muted); text-transform: uppercase; display: block;">Originating Facility</span>
+                    <span style="font-size: 10px; color: var(--muted); text-transform: none; display: block;">Originating Facility</span>
                     <strong style="color: var(--navy); font-size: var(--fs-sm);">{{ ref.from_center_name or ref.from_center }}</strong>
                 </div>
                 <div style="font-size: 1.25rem; color: var(--muted);">&rarr;</div>
                 <div style="text-align: right;">
-                    <span style="font-size: 10px; color: var(--muted); text-transform: uppercase; display: block;">Destination Facility</span>
+                    <span style="font-size: 10px; color: var(--muted); text-transform: none; display: block;">Destination Facility</span>
                     <strong style="color: var(--teal); font-size: var(--fs-sm);">{{ ref.to_center_name or ref.to_center }}</strong>
                 </div>
             </div>
 
             <div style="margin-bottom: var(--sp-3); padding: var(--sp-3); background: #fafafa; border-radius: var(--radius); border: 1px solid #f1f5f9;">
-                <span style="font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; display: block; margin-bottom: 8px;">Transfer Lifecycle Stepper</span>
+                <span style="font-size: 11px; color: var(--muted); font-weight: 700; text-transform: none; display: block; margin-bottom: 8px;">Transfer Lifecycle Stepper</span>
                 <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; font-size: 10px;">
                     <div style="padding: 6px 2px; border-radius: 4px; background: #dcfce7; color: #166534; font-weight: 700;">
                         1. Initiated
@@ -204,7 +204,7 @@
                         {% endif %}
                     </td>
                     <td style="padding: var(--sp-3); text-align: right;">
-                        <span style="padding: 3px 8px; border-radius: 10px; font-size: 11px; text-transform: uppercase; font-weight: 700; background: {% if a.status == 'completed' %}#dcfce7; color: #166534;{% elif a.status in ['checked_in', 'in_progress'] %}#dbeafe; color: #1e40af;{% elif a.status == 'no_show' %}#fee2e2; color: #991b1b;{% elif a.status == 'cancelled' %}#f1f5f9; color: #64748b;{% else %}#fef9c3; color: #854d0e;{% endif %};">
+                        <span style="padding: 3px 8px; border-radius: 10px; font-size: 11px; text-transform: none; font-weight: 700; background: {% if a.status == 'completed' %}#dcfce7; color: #166534;{% elif a.status in ['checked_in', 'in_progress'] %}#dbeafe; color: #1e40af;{% elif a.status == 'no_show' %}#fee2e2; color: #991b1b;{% elif a.status == 'cancelled' %}#f1f5f9; color: #64748b;{% else %}#fef9c3; color: #854d0e;{% endif %};">
                             {{ a.status|replace('_', ' ') }}
                         </span>
                     </td>
@@ -321,12 +321,10 @@ function openBookingModal() {
     const modal = document.getElementById('bookModal');
     const input = document.getElementById('slot_time_input');
     const now = getAuthoritativeNow();
-    
-    // Set minimum to now
+
     const minVal = formatDatetimeLocal(now);
     input.min = minVal;
-    
-    // Default to +30 minutes in the future
+
     const defaultFuture = new Date(now.getTime() + 30 * 60000);
     input.value = formatDatetimeLocal(defaultFuture);
 
@@ -341,8 +339,7 @@ function validateSlotTime() {
     }
     const chosenTime = new Date(input.value);
     const now = getAuthoritativeNow();
-    
-    // Allow up to 2 minutes grace for submission latency
+
     if (chosenTime.getTime() < now.getTime() - 120000) {
         alert("Appointment date and time cannot be in the past. Please select an upcoming date and time slot.");
         return false;

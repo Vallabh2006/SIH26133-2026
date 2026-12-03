@@ -19,31 +19,31 @@
 
 <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6);">
     <div class="card">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Total Users</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Total Users</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--navy);">{{ users|length }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Registered accounts</div>
     </div>
 
     <div class="card">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Patients</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Patients</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: var(--blue);">{{ role_stats.get('patient', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Self-registered profiles</div>
     </div>
 
     <div class="card">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Doctors</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Doctors</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #0284c7;">{{ role_stats.get('doctor', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Clinical physicians</div>
     </div>
 
     <div class="card">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Nurses</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Nurses</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #16a34a;">{{ role_stats.get('nurse', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Care personnel</div>
     </div>
 
     <div class="card">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Admins</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Admins</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #dc2626;">{{ role_stats.get('system_admin', 0) + role_stats.get('region_admin', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">System governance</div>
     </div>

@@ -39,28 +39,41 @@
 <div class="panel">
     <h3 style="margin-bottom: var(--sp-4); color: var(--navy);">Recent Center Prescriptions</h3>
     {% if prescriptions %}
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-4);">
-        {% for rx in prescriptions %}
-            <div class="card" style="padding: var(--sp-4); border-left: 4px solid var(--blue);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <strong style="color: var(--navy);">Rx #{{ rx.id }}</strong>
-                    <span style="font-size: var(--fs-xs); color: var(--muted);">{{ rx.created_at.strftime('%b %d, %Y') }}</span>
-                </div>
-                <div style="font-size: var(--fs-xs); color: var(--muted); margin-bottom: 8px;">
-                    Patient: <strong>{{ rx.patient_name or rx.patient_id }}</strong> | By: {{ rx.doctor_name or 'Medical Officer' }}
-                </div>
-                {% if rx.medicines_parsed %}
-                    <ul style="font-size: var(--fs-xs); color: var(--ink); margin: 0 0 6px var(--sp-4); padding: 0;">
-                    {% for med in rx.medicines_parsed %}
-                        <li><strong>{{ med.name }}</strong> ({{ med.dosage }})</li>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rx #</th>
+                        <th>Date</th>
+                        <th>Patient</th>
+                        <th>Prescribed By</th>
+                        <th>Medicines</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rx in prescriptions %}
+                    <tr>
+                        <td style="font-family: var(--mono); font-weight: 700; color: var(--navy);">#{{ rx.id }}</td>
+                        <td style="white-space: nowrap; color: var(--muted); font-size: var(--fs-xs);">{{ rx.created_at.strftime('%b %d, %Y') }}</td>
+                        <td style="font-weight: 600; color: var(--navy);">{{ rx.patient_name or rx.patient_id }}</td>
+                        <td style="color: var(--muted);">{{ rx.doctor_name or 'Medical Officer' }}</td>
+                        <td style="font-size: var(--fs-xs);">
+                            {% if rx.medicines_parsed %}
+                                <ul style="margin: 0; padding-left: 16px;">
+                                {% for med in rx.medicines_parsed %}
+                                    <li><strong>{{ med.name }}</strong> ({{ med.dosage }})</li>
+                                {% endfor %}
+                                </ul>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td style="font-size: var(--fs-xs); color: var(--muted); font-style: italic;">{{ rx.notes or '-' }}</td>
+                    </tr>
                     {% endfor %}
-                    </ul>
-                {% endif %}
-                {% if rx.notes %}
-                    <p style="font-size: var(--fs-xs); color: var(--muted); margin: 0; font-style: italic;">Note: {{ rx.notes }}</p>
-                {% endif %}
-            </div>
-        {% endfor %}
+                </tbody>
+            </table>
         </div>
     {% else %}
         <p class="text-muted">No prescriptions on record for this center.</p>

@@ -23,16 +23,6 @@
                 {% endif %}
             {% endif %}
             {% endblock %}
-
-            {% if current_user %}
-            <li class="sidebar-section-title" style="margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">{{ _('nav.account') if _('nav.account') != 'nav.account' else 'Account' }}</li>
-            <li>
-                <a href="{{ url_for('auth.logout') }}" class="navitem" style="color: #f87171;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                    <span class="nav-label" style="font-weight: 600;">{{ _('nav.logout') }}</span>
-                </a>
-            </li>
-            {% endif %}
         </ul>
 
         <div class="sidebar-footer">
@@ -67,6 +57,8 @@
                 <select class="lang-switch" id="lang-select" onchange="switchLanguage(this.value)" aria-label="Select language">
                     <option value="en" {% if get_locale() == 'en' %}selected{% endif %}>English</option>
                     <option value="hi" {% if get_locale() == 'hi' %}selected{% endif %}>हिंदी (Hindi)</option>
+                    <option value="gu" {% if get_locale() == 'gu' %}selected{% endif %}>ગુજરાતી (Gujarati)</option>
+                    <option value="hinglish" {% if get_locale() == 'hinglish' %}selected{% endif %}>Hinglish</option>
                 </select>
 
                 <a href="/notifications/@{{ current_user.username if current_user else '' }}" class="notif-bell" title="{{ _('nav.notifications') }}">

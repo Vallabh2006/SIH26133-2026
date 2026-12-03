@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, redirect, url_for
-from utils.auth_helpers import role_required, get_current_user
+from utils.auth_helpers import role_required, login_required, get_current_user
 from utils.db import query_db
 from utils.defaults import get_user_center_id
 from utils.cache import get_cached, set_cached
@@ -73,6 +73,7 @@ def staff_dashboard():
     return render_template('dashboard/staff.html', current_user=user, queue=today_queue, low_stock=low_stock)
 
 @dashboard_bp.route('/phc')
+@login_required
 def phc_dashboard():
     user = get_current_user()
     if user and user.get('username'):

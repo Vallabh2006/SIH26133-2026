@@ -5,7 +5,6 @@ from flask import session, request, g
 _translations = {}
 _fallback_lang = 'en'
 
-
 def load_translations(app):
     trans_dir = os.path.join(app.root_path, 'translations')
     if os.path.isdir(trans_dir):
@@ -25,7 +24,6 @@ def load_translations(app):
         except ImportError:
             pass
 
-
 def get_locale():
     lang = session.get('lang')
     if lang and lang in _translations:
@@ -40,7 +38,6 @@ def get_locale():
         if best:
             return best
     return _fallback_lang
-
 
 def translate(key, **kwargs):
     lang = get_locale()
@@ -71,7 +68,6 @@ def translate(key, **kwargs):
         except (KeyError, IndexError):
             pass
     return value
-
 
 def init_i18n(app):
     load_translations(app)

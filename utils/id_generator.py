@@ -2,7 +2,6 @@ import datetime
 import re
 from utils.db import query_db
 
-
 def generate_patient_id():
     year = datetime.datetime.now().year
     row = query_db("SELECT id FROM patients WHERE id LIKE %s ORDER BY id DESC LIMIT 1", (f"PAT-{year}-%",), one=True)
@@ -22,7 +21,6 @@ def generate_patient_id():
         pat_id = f"PAT-{year}-{next_seq:04d}"
     return pat_id
 
-
 def generate_staff_id(role):
     prefix_map = {
         'doctor': 'DOC',
@@ -39,7 +37,7 @@ def generate_staff_id(role):
     }
     pfx = prefix_map.get(role, 'STF')
     year = datetime.datetime.now().year
-    
+
     row = query_db("SELECT staff_id FROM users WHERE staff_id LIKE %s ORDER BY staff_id DESC LIMIT 1", (f"{pfx}-{year}-%",), one=True)
     if row and row.get('staff_id'):
         try:
@@ -57,14 +55,13 @@ def generate_staff_id(role):
         staff_id = f"{pfx}-{year}-{next_seq:03d}"
     return staff_id
 
-
 def generate_facility_id(name_or_region):
     words = [w for w in re.split(r'[\s\-_(),]+', name_or_region or '') if w.upper() not in ('PRIMARY', 'HEALTH', 'CENTRE', 'CENTER', 'COMMUNITY', 'HOSPITAL', 'DISPENSARY', 'SUBCENTRE', 'PHC', 'DH', 'UPHC', 'THE', 'AND')]
     if words:
         keyword = words[0].upper()
     else:
         keyword = ''.join(ch for ch in (name_or_region or 'FAC').upper() if ch.isalnum())[:6]
-    
+
     keyword = re.sub(r'[^A-Z0-9]', '', keyword)[:8] or 'CTR'
 
     cnt = (query_db("SELECT COUNT(*) as cnt FROM centers", one=True) or {}).get('cnt', 0) + 1

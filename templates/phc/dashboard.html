@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<div class="panel" style="background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); color: var(--white); padding: var(--sp-6); margin-bottom: var(--sp-6); border: none;">
+<div class="panel" style="background: var(--navy); color: var(--white); padding: var(--sp-6); margin-bottom: var(--sp-6); border: none;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--sp-4);">
         <div style="display: flex; align-items: center; gap: var(--sp-4);">
 
@@ -13,7 +13,7 @@
                     {{ current_user.full_name if current_user else 'Medical Officer' }}
                 </h1>
                 <div style="display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap;">
-                    <span style="background: rgba(255,255,255,0.25); padding: 2px 10px; border-radius: 12px; font-size: var(--fs-xs); text-transform: uppercase; font-weight: 600;">
+                    <span style="background: rgba(255,255,255,0.25); padding: 2px 10px; border-radius: 12px; font-size: var(--fs-xs); text-transform: none; font-weight: 600;">
                         {{ current_user.role if current_user else 'Staff' }}
                     </span>
                     <span style="opacity: 0.7;">-</span>

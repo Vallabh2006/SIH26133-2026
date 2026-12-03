@@ -13,13 +13,11 @@ _center_cache_versions = defaultdict(lambda: 1)
 
 DEFAULT_CACHE_TTL = 300
 
-
 def get_current_version(center_id=None):
     with _cache_lock:
         if center_id:
             return _center_cache_versions[str(center_id)]
         return _global_cache_version
-
 
 def get_cached(key: str, center_id=None):
     now = time.time()
@@ -39,7 +37,6 @@ def get_cached(key: str, center_id=None):
 
         return entry.get("data")
 
-
 def set_cached(key: str, data, center_id=None, ttl: int = DEFAULT_CACHE_TTL):
     with _cache_lock:
         ver = get_current_version(center_id)
@@ -50,7 +47,6 @@ def set_cached(key: str, data, center_id=None, ttl: int = DEFAULT_CACHE_TTL):
         }
         if len(_data_cache) > 500:
             _prune_cache()
-
 
 def invalidate_cache(center_id=None, user_id=None):
     global _global_cache_version
@@ -68,14 +64,12 @@ def invalidate_cache(center_id=None, user_id=None):
 
     logger.debug("Cache invalidated (center_id=%s, global_version=%s)", center_id, _global_cache_version)
 
-
 def _prune_cache():
     now = time.time()
     with _cache_lock:
         expired = [k for k, v in list(_data_cache.items()) if now > v.get("expires_at", 0)]
         for k in expired:
             _data_cache.pop(k, None)
-
 
 def get_cached_reference(key: str, fetch_fn, ttl: int = 300):
     now = time.time()

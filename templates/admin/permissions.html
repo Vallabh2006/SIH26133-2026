@@ -19,31 +19,31 @@
 
 <div class="cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-6);">
     <div class="card" style="border-left: 4px solid #dc2626;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Master Admins</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Master Admins</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #dc2626;">{{ role_counts.get('system_admin', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Universal governance</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #b45309;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Facility Admins</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Facility Admins</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #b45309;">{{ role_counts.get('region_admin', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Center managers</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #0284c7;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Medical Officers</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Medical Officers</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #0284c7;">{{ role_counts.get('doctor', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Doctors & physicians</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #16a34a;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Healthcare Staff</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Healthcare Staff</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #16a34a;">{{ role_counts.get('nurse', 0) + role_counts.get('pharmacist', 0) + role_counts.get('lab_technician', 0) + role_counts.get('ambulance_op', 0) + role_counts.get('receptionist', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Nurses, pharmacy, labs</div>
     </div>
 
     <div class="card" style="border-left: 4px solid #2563eb;">
-        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Patients</div>
+        <div style="font-size: var(--fs-xs); color: var(--muted); text-transform: none; font-weight: 700; margin-bottom: 4px;">Patients</div>
         <div style="font-size: var(--fs-2xl); font-weight: 800; color: #2563eb;">{{ role_counts.get('patient', 0) }}</div>
         <div style="font-size: 11px; color: var(--muted); margin-top: 4px;">Registered portal users</div>
     </div>
@@ -85,7 +85,7 @@
                 {% set categories = ['Clinical Operations', 'Supply & Pharmacy', 'Patient Flow', 'Administration', 'Governance'] %}
                 {% for cat in categories %}
                     <tr style="background: rgba(20, 121, 169, 0.05);">
-                        <td colspan="{{ all_roles|length + 1 }}" style="padding: 8px var(--sp-3); font-size: var(--fs-xs); font-weight: 700; color: var(--navy); letter-spacing: 0.05em; text-transform: uppercase; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
+                        <td colspan="{{ all_roles|length + 1 }}" style="padding: 8px var(--sp-3); font-size: var(--fs-xs); font-weight: 700; color: var(--navy); letter-spacing: 0.05em; text-transform: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
                             {{ cat }}
                         </td>
                     </tr>
@@ -208,6 +208,7 @@
                     <td style="padding: var(--sp-3); text-align: right;">
                         <div style="display: inline-flex; gap: 6px;">
                             <button type="button" class="btn sm edit-perm-btn" style="background: var(--navy); color: #fff; font-size: 11px; padding: 4px 10px;"
+                                    onclick="openEditPermissionModalFromBtn(this)"
                                     data-user-id="{{ u.id }}"
                                     data-username="{{ u.username }}"
                                     data-fullname="{{ u.full_name | e }}"
@@ -243,7 +244,7 @@
 
         <form method="POST" id="perm-edit-form" style="background: var(--white); padding: var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); max-height: 80vh; overflow-y: auto;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            
+
             <div class="field" style="display: flex; flex-direction: column; gap: 4px;">
                 <label style="font-size: var(--fs-xs); font-weight: 700; color: var(--navy);">Assigned Platform Role <span style="color: var(--red);">*</span></label>
                 <select name="role" id="modal-role-select" required style="width: 100%; height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--fs-sm); background: var(--white);">
@@ -281,6 +282,18 @@
 </div>
 
 <script>
+function openEditPermissionModalFromBtn(btn) {
+    if (!btn) return;
+    openEditPermissionModal(
+        btn.getAttribute('data-user-id'),
+        btn.getAttribute('data-username'),
+        btn.getAttribute('data-fullname'),
+        btn.getAttribute('data-role'),
+        btn.getAttribute('data-center-id'),
+        btn.getAttribute('data-designation')
+    );
+}
+
 function openEditPermissionModal(userId, username, fullName, role, centerId, designation) {
     const form = document.getElementById('perm-edit-form');
     const subtitle = document.getElementById('modal-user-subtitle');
@@ -294,26 +307,23 @@ function openEditPermissionModal(userId, username, fullName, role, centerId, des
     if (centerSelect) centerSelect.value = centerId || '';
     if (designationInput) designationInput.value = designation || '';
 
-    openModal('perm-modal');
+    const modal = document.getElementById('perm-modal');
+    if (typeof window.openModal === 'function') {
+        window.openModal('perm-modal');
+    } else if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('open');
+    }
 }
 
 function closeEditPermissionModal() {
-    closeModal('perm-modal');
+    const modal = document.getElementById('perm-modal');
+    if (typeof window.closeModal === 'function') {
+        window.closeModal('perm-modal');
+    } else if (modal) {
+        modal.classList.remove('open');
+        modal.style.display = 'none';
+    }
 }
-
-document.addEventListener('DOMContentLoaded', function() {
-    document.addEventListener('click', function(e) {
-        const btn = e.target.closest('.edit-perm-btn');
-        if (!btn) return;
-        openEditPermissionModal(
-            btn.getAttribute('data-user-id'),
-            btn.getAttribute('data-username'),
-            btn.getAttribute('data-fullname'),
-            btn.getAttribute('data-role'),
-            btn.getAttribute('data-center-id'),
-            btn.getAttribute('data-designation')
-        );
-    });
-});
 </script>
 {% endblock %}

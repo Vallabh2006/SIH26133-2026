@@ -7,8 +7,7 @@ from app import limiter
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 
-SUPPORTED_LANGUAGES = {'en', 'hi', 'mr', 'ta', 'te', 'kn', 'bn', 'gu', 'pa', 'ml', 'or'}
-
+SUPPORTED_LANGUAGES = {'en', 'hi', 'gu', 'hinglish', 'mr', 'ta', 'te', 'kn', 'bn', 'pa', 'ml', 'or'}
 
 @api_bp.route('/health')
 def health_check():
@@ -27,7 +26,6 @@ def health_check():
         'message': 'Health check completed'
     })
 
-
 @api_bp.route('/time')
 def server_world_time():
     now = datetime.now()
@@ -43,7 +41,6 @@ def server_world_time():
         },
         'message': 'Current server time'
     })
-
 
 @api_bp.route('/notifications')
 @limiter.limit('300 per hour')
@@ -94,8 +91,9 @@ def get_notifications():
         'notifications': formatted_notifs
     })
 
-
 @api_bp.route('/notifications/mark-read', methods=['POST'])
+@api_bp.route('/notifications/read', methods=['POST'])
+@limiter.limit("30 per minute")
 def mark_notifications_read():
     user = get_current_user()
     if not user:
@@ -104,22 +102,29 @@ def mark_notifications_read():
     data = request.get_json(silent=True) or {}
     notification_id = data.get('id')
 
-    if notification_id:
+    if notification_id is not None and notification_id != '':
+        try:
+            notification_id = int(notification_id)
+            if notification_id <= 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            return jsonify({'ok': False, 'error': 'Invalid notification id'}), 400
         execute_db('UPDATE notifications SET is_read = 1 WHERE id = %s AND user_id = %s', (notification_id, user['id']))
     else:
+        notification_id = None
         execute_db('UPDATE notifications SET is_read = 1 WHERE user_id = %s', (user['id'],))
 
     return jsonify({'ok': True, 'data': {'notification_id': notification_id}, 'message': 'Notifications marked as read'})
 
-
 @api_bp.route('/auth/set-lang', methods=['POST'])
 @api_bp.route('/set-lang', methods=['POST'])
+@limiter.limit("30 per minute")
 def set_lang():
     data = request.get_json(silent=True) or {}
     lang = (data.get('lang') or 'en').strip().lower()
     if lang not in SUPPORTED_LANGUAGES:
         lang = 'en'
-        
+
     session['lang'] = lang
 
     if 'user_id' in session:
@@ -132,7 +137,6 @@ def set_lang():
     resp = jsonify({'ok': True, 'data': {'lang': lang}, 'lang': lang, 'message': 'Language updated'})
     resp.set_cookie('lang', lang, max_age=365*24*3600, httponly=True, samesite='Lax', secure=is_secure)
     return resp
-
 
 @api_bp.route('/dashboard/version')
 def dashboard_version():

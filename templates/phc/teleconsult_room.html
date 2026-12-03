@@ -10,10 +10,10 @@
 
 {% block content %}
 <div style="max-width: 1200px; margin: 0 auto; padding: var(--sp-4) 0;">
-    
+
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-4); flex-wrap: wrap; gap: var(--sp-3);">
         <div style="display: flex; align-items: center; gap: var(--sp-3);">
-            <a href="{% if current_user.role == 'patient' %}/patient/teleconsult/@{{ current_user.username }}{% else %}/phc/teleconsult{% endif %}" 
+            <a href="{% if current_user.role == 'patient' %}/patient/teleconsult/@{{ current_user.username }}{% else %}/phc/teleconsult{% endif %}"
                style="color: var(--muted); text-decoration: none; font-size: var(--fs-xs); font-weight: 700; display: flex; align-items: center; gap: 4px; background: var(--white); border: 1px solid var(--line); padding: 6px 12px; border-radius: 6px;">
                 &larr; Back to Teleconsultations
             </a>
@@ -38,7 +38,7 @@
                     &#10003; Consultation Concluded
                 </span>
                 <button onclick="window.print()" class="btn btn-sm" style="background: var(--white); color: var(--navy); border: 1px solid var(--line); font-weight: 700; padding: 6px 14px; border-radius: 6px;">
-                    &#128424; Print Record
+                    Print Record
                 </button>
             {% elif session.status == 'active' %}
                 <div style="display: flex; align-items: center; gap: 8px; background: #dcfce7; padding: 6px 12px; border-radius: 20px; border: 1px solid #bbf7d0;">
@@ -56,9 +56,9 @@
 
     {% if session.status == 'completed' %}
         <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--sp-5);" class="room-layout">
-        
+
         <div style="display: flex; flex-direction: column; gap: var(--sp-4);">
-            
+
                         <div class="card" style="padding: var(--sp-6); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--sp-4); border-bottom: 1px solid var(--line); padding-bottom: var(--sp-3);">
                     <div>
@@ -74,16 +74,16 @@
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); background: var(--bg); padding: var(--sp-4); border-radius: 8px;">
                     <div>
-                        <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; display: block;">Attending Specialist</span>
+                        <span style="font-size: 11px; color: var(--muted); text-transform: none; font-weight: 700; display: block;">Attending Specialist</span>
                         <strong style="color: var(--navy); font-size: var(--fs-sm);">Dr. {{ session.doctor_name or 'Specialist Physician' }}</strong>
                         <div style="font-size: 11px; color: var(--muted);">{{ session.doctor_designation or 'Consultant' }}</div>
                     </div>
                     <div>
-                        <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; display: block;">Facility / Node</span>
+                        <span style="font-size: 11px; color: var(--muted); text-transform: none; font-weight: 700; display: block;">Facility / Node</span>
                         <strong style="color: var(--navy); font-size: var(--fs-sm);">{{ session.center_name or session.center_id }}</strong>
                     </div>
                     <div>
-                        <span style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; display: block;">Patient Vitals & Blood</span>
+                        <span style="font-size: 11px; color: var(--muted); text-transform: none; font-weight: 700; display: block;">Patient Vitals & Blood</span>
                         <strong style="color: var(--navy); font-size: var(--fs-sm);">Blood Group: {{ session.blood_group or 'N/A' }}</strong>
                         <div style="font-size: 11px; color: var(--muted);">Allergies: {{ session.allergies_list | join(', ') if session.allergies_list else 'None' }}</div>
                     </div>
@@ -99,12 +99,12 @@
                 {% if prescriptions and prescriptions|length > 0 %}
                 <div>
                     <h3 style="font-size: var(--fs-sm); font-weight: 700; color: var(--navy); margin: 0 0 8px; display: flex; align-items: center; gap: 6px;">
-                        &#128138; Prescribed Medications (e-Prescription)
+                        Prescribed Medications (e-Prescription)
                     </h3>
-                    <div style="border: 1px solid var(--line); border-radius: 8px; overflow: hidden;">
+                    <div style="border: 1px solid var(--line); border-radius: 8px; overflow-x: auto;">
                         <table style="width: 100%; border-collapse: collapse; font-size: var(--fs-sm);">
                             <thead>
-                                <tr style="background: var(--bg); text-align: left; color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase;">
+                                <tr style="background: var(--bg); text-align: left; color: var(--muted); font-size: var(--fs-xs); text-transform: none;">
                                     <th style="padding: 8px 12px;">Medication</th>
                                     <th style="padding: 8px 12px;">Dosage</th>
                                     <th style="padding: 8px 12px;">Duration / Frequency</th>
@@ -160,7 +160,7 @@
                 </div>
 
                 <div style="padding: 12px; background: var(--bg); border-top: 1px solid var(--line); text-align: center; font-size: var(--fs-xs); color: var(--muted); font-weight: 600;">
-                    &#128274; This session has concluded. Transcript is read-only.
+                    This session has concluded. Transcript is read-only.
                 </div>
             </div>
         </div>
@@ -169,13 +169,15 @@
 
     {% else %}
         <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--sp-5);" class="room-layout">
-        
+
         <div style="display: flex; flex-direction: column; gap: var(--sp-4);">
-            
+
                         <div style="background: #0f172a; border-radius: var(--radius-lg); height: 420px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-lg);" id="video-stage">
-                
-                <div style="text-align: center; color: #fff; padding: var(--sp-4);" id="specialist-feed">
-                    <div style="width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); color: #fff; font-size: 2.2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.2);">
+
+                <video id="remote-video" autoplay playsinline style="display: none; width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0;"></video>
+
+                <div style="text-align: center; color: #fff; padding: var(--sp-4); position: relative; z-index: 2;" id="specialist-feed">
+                    <div style="width: 90px; height: 90px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 2.2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.2);">
                         {{ (session.doctor_name[0] if session.doctor_name else 'D') | upper }}
                     </div>
                     <h3 style="margin: 0 0 4px; font-size: 1.25rem; font-weight: 700; color: #fff;">
@@ -184,24 +186,30 @@
                     <p style="margin: 0; font-size: var(--fs-xs); color: rgba(255,255,255,0.7);">
                         {{ session.doctor_designation or 'Consultant Specialist' }} &bull; {{ session.center_name or 'Regional Health Hub' }}
                     </p>
-                    <div style="margin-top: 10px; font-size: 11px; color: #38bdf8; background: rgba(56,189,248,0.1); display: inline-block; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(56,189,248,0.3);">
-                        Encrypted WebRTC Video Stream Active
+                    <div id="rtc-status-pill" style="margin-top: 10px; font-size: 11px; color: #38bdf8; background: rgba(56,189,248,0.1); display: inline-block; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(56,189,248,0.3);">
+                        WebRTC UDP Ready
                     </div>
                 </div>
 
-                <div style="position: absolute; top: 16px; right: 16px; width: 140px; height: 95px; background: #1e293b; border-radius: var(--radius); border: 2px solid rgba(255,255,255,0.2); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5);" id="pip-feed">
-                    <span style="font-size: 10px; color: rgba(255,255,255,0.8); font-weight: 600;">Self Camera</span>
-                    <span style="font-size: 9px; color: #94a3b8;">{{ current_user.full_name or current_user.username }}</span>
+                <div style="position: absolute; top: 16px; right: 16px; width: 140px; height: 95px; background: #1e293b; border-radius: var(--radius); border: 2px solid rgba(255,255,255,0.2); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 3;" id="pip-feed">
+                    <video id="local-video" autoplay playsinline muted style="display: none; width: 100%; height: 100%; object-fit: cover;"></video>
+                    <div id="pip-fallback" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <span style="font-size: 10px; color: rgba(255,255,255,0.8); font-weight: 600;">Self Camera</span>
+                        <span style="font-size: 9px; color: #94a3b8;">{{ current_user.full_name or current_user.username }}</span>
+                    </div>
                 </div>
 
-                                <div style="position: absolute; bottom: 20px; display: flex; gap: var(--sp-3); background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.15);">
+                                <div style="position: absolute; bottom: 20px; z-index: 4; display: flex; gap: var(--sp-3); background: rgba(15, 23, 42, 0.85); padding: 8px 16px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.15);">
+                    <button type="button" id="btn-call" onclick="startUdpCall()" class="btn sm" style="background: #16a34a; color: #fff; border-radius: 20px; font-size: var(--fs-xs); padding: 6px 14px; border: none; cursor: pointer; font-weight: 700;">
+                        Join UDP Call
+                    </button>
                     <button type="button" id="btn-mute" onclick="toggleMute()" class="btn sm" style="background: rgba(255,255,255,0.15); color: #fff; border-radius: 20px; font-size: var(--fs-xs); padding: 6px 14px; border: none; cursor: pointer;">
                         Mute
                     </button>
                     <button type="button" id="btn-camera" onclick="toggleCamera()" class="btn sm" style="background: rgba(255,255,255,0.15); color: #fff; border-radius: 20px; font-size: var(--fs-xs); padding: 6px 14px; border: none; cursor: pointer;">
                         Camera
                     </button>
-                    <button type="button" onclick="alert('Screen sharing feature active.')" class="btn sm" style="background: rgba(255,255,255,0.15); color: #fff; border-radius: 20px; font-size: var(--fs-xs); padding: 6px 14px; border: none; cursor: pointer;">
+                    <button type="button" id="btn-share" onclick="toggleScreenShare()" class="btn sm" style="background: rgba(255,255,255,0.15); color: #fff; border-radius: 20px; font-size: var(--fs-xs); padding: 6px 14px; border: none; cursor: pointer;">
                         Share
                     </button>
                     {% if current_user.role != 'patient' %}
@@ -232,9 +240,9 @@
         </div>
 
                 <div style="display: flex; flex-direction: column; gap: var(--sp-4);">
-            
+
             <div class="card" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; height: 580px;">
-                
+
                 <div style="display: flex; background: var(--bg); border-bottom: 1px solid var(--line);">
                     <button type="button" id="tab-btn-chat" onclick="switchTab('chat')"
                             style="flex: 1; padding: 10px; border: none; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; background: var(--white); color: var(--navy); border-bottom: 2px solid var(--blue);">
@@ -397,8 +405,154 @@ setInterval(() => {
 let isMuted = false;
 let isCameraOff = false;
 
+let pc = null;
+let localStream = null;
+let lastSignalIdx = 0;
+let signalTimer = null;
+const isCaller = {{ 'true' if current_user.role != 'patient' else 'false' }};
+const rtcConfig = {
+    iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+    ],
+    iceTransportPolicy: 'all'
+};
+
+function setRtcStatus(text) {
+    const el = document.getElementById('rtc-status-pill');
+    if (el) el.textContent = text;
+}
+
+function postSignal(type, payload) {
+    return fetch('/phc/teleconsult/room/{{ session.id }}/signal', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ type: type, payload: payload })
+    }).catch(() => {});
+}
+
+function ensurePeerConnection() {
+    if (pc) return pc;
+    pc = new RTCPeerConnection(rtcConfig);
+    pc.onicecandidate = (e) => {
+        if (e.candidate) {
+            const cStr = e.candidate.candidate || '';
+            if (cStr.toLowerCase().includes(' udp ')) {
+                postSignal('candidate', e.candidate.toJSON());
+            }
+        }
+    };
+    pc.ontrack = (e) => {
+        const rv = document.getElementById('remote-video');
+        const sf = document.getElementById('specialist-feed');
+        if (rv && e.streams && e.streams[0]) {
+            rv.srcObject = e.streams[0];
+            rv.style.display = 'block';
+            if (sf) sf.style.display = 'none';
+            setRtcStatus('Connected via UDP (P2P)');
+        }
+    };
+    pc.oniceconnectionstatechange = () => {
+        if (!pc) return;
+        const st = pc.iceConnectionState;
+        if (st === 'connected' || st === 'completed') {
+            setRtcStatus('Connected via UDP (P2P)');
+        } else if (st === 'checking') {
+            setRtcStatus('Connecting over UDP...');
+        } else if (st === 'disconnected' || st === 'failed') {
+            setRtcStatus('UDP Connection Interrupted');
+        }
+    };
+    if (localStream) {
+        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    }
+    return pc;
+}
+
+async function startUdpCall() {
+    const btn = document.getElementById('btn-call');
+    try {
+        if (!localStream && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+            const lv = document.getElementById('local-video');
+            const pf = document.getElementById('pip-fallback');
+            if (lv) {
+                lv.srcObject = localStream;
+                lv.style.display = 'block';
+            }
+            if (pf) pf.style.display = 'none';
+        }
+    } catch (err) {
+        setRtcStatus('Mic/Camera permission denied');
+        return;
+    }
+    ensurePeerConnection();
+    if (btn) {
+        btn.textContent = 'UDP Active';
+        btn.disabled = true;
+    }
+    if (isCaller) {
+        setRtcStatus('Offering UDP Media...');
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await postSignal('offer', pc.localDescription);
+    } else {
+        setRtcStatus('Waiting for Clinician Offer (UDP)...');
+        await postSignal('ready', {});
+    }
+    if (!signalTimer) {
+        signalTimer = setInterval(pollSignals, 1200);
+    }
+}
+
+async function pollSignals() {
+    try {
+        const res = await fetch('/phc/teleconsult/room/{{ session.id }}/signal?since=' + lastSignalIdx);
+        const data = await res.json();
+        if (!data.ok || !data.signals) return;
+        lastSignalIdx = data.last_idx || lastSignalIdx;
+        for (const sig of data.signals) {
+            if (sig.type === 'ready' && isCaller && pc) {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                await postSignal('offer', pc.localDescription);
+            } else if (sig.type === 'offer' && sig.payload) {
+                ensurePeerConnection();
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                await postSignal('answer', pc.localDescription);
+            } else if (sig.type === 'answer' && sig.payload && pc) {
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+            } else if (sig.type === 'candidate' && sig.payload && pc) {
+                try {
+                    await pc.addIceCandidate(new RTCIceCandidate(sig.payload));
+                } catch (_) {}
+            }
+        }
+    } catch (_) {}
+}
+
+async function toggleScreenShare() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
+    try {
+        const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const screenTrack = screenStream.getVideoTracks()[0];
+        if (pc && screenTrack) {
+            const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) await sender.replaceTrack(screenTrack);
+        }
+    } catch (_) {}
+}
+
 function toggleMute() {
     isMuted = !isMuted;
+    if (localStream) {
+        localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
+    }
     const btn = document.getElementById('btn-mute');
     if (btn) {
         btn.textContent = isMuted ? 'Unmute' : 'Mute';
@@ -408,6 +562,9 @@ function toggleMute() {
 
 function toggleCamera() {
     isCameraOff = !isCameraOff;
+    if (localStream) {
+        localStream.getVideoTracks().forEach(t => { t.enabled = !isCameraOff; });
+    }
     const btn = document.getElementById('btn-camera');
     if (btn) {
         btn.textContent = isCameraOff ? 'Start Video' : 'Camera';
@@ -474,15 +631,15 @@ function pollMessages() {
                     const isMe = m.sender_id === currentUserId;
                     const wrapper = document.createElement('div');
                     wrapper.style.cssText = 'display: flex; flex-direction: column; align-self: ' + (isMe ? 'flex-end' : 'flex-start') + '; max-width: 82%;';
-                    
+
                     const senderLabel = document.createElement('div');
                     senderLabel.style.cssText = 'font-size: 10px; color: var(--muted); margin-bottom: 2px; text-align: ' + (isMe ? 'right' : 'left') + ';';
                     senderLabel.textContent = m.sender_name + ' (' + (m.sender_role || 'Staff') + ') ' + (m.time_formatted ? '- ' + m.time_formatted : '');
-                    
+
                     const msgBubble = document.createElement('div');
                     msgBubble.style.cssText = 'padding: 8px 12px; border-radius: 12px; font-size: var(--fs-xs); line-height: 1.4; background: ' + (isMe ? 'var(--blue)' : 'var(--white)') + '; color: ' + (isMe ? '#fff' : 'var(--navy)') + '; border: 1px solid ' + (isMe ? 'var(--blue)' : 'var(--line)') + '; box-shadow: 0 1px 2px rgba(0,0,0,0.05);';
                     msgBubble.textContent = m.body;
-                    
+
                     wrapper.appendChild(senderLabel);
                     wrapper.appendChild(msgBubble);
                     container.appendChild(wrapper);

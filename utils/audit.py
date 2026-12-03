@@ -5,10 +5,9 @@ from utils.logger import get_logger
 
 logger = get_logger('audit')
 
-
 def log_audit(action, entity_type=None, entity_id=None, detail=None):
     user_id = session.get('user_id') if session else None
-    
+
     ip = None
     if request:
         try:
@@ -16,7 +15,7 @@ def log_audit(action, entity_type=None, entity_id=None, detail=None):
             ip = get_client_ip()
         except Exception:
             ip = request.remote_addr
-            
+
     detail_json = json.dumps(detail) if detail else None
 
     try:
@@ -26,7 +25,7 @@ def log_audit(action, entity_type=None, entity_id=None, detail=None):
         )
         logger.debug('Audit log recorded: action=%s, entity_type=%s, entity_id=%s', action, entity_type, entity_id)
     except Exception as e:
-        # If user_id failed foreign key constraint (e.g. user was deleted), retry with user_id=None
+
         if user_id:
             try:
                 execute_db(

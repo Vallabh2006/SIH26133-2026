@@ -23,10 +23,8 @@ from app import limiter
 
 auth_bp = Blueprint('auth', __name__)
 
-
 def hash_otp(code):
     return hashlib.sha256(str(code).encode('utf-8')).hexdigest()
-
 
 def check_otp(entered_code, stored_val):
     if not entered_code or not stored_val:
@@ -35,8 +33,6 @@ def check_otp(entered_code, stored_val):
     if hmac.compare_digest(entered_hash, str(stored_val)):
         return True
     return hmac.compare_digest(str(entered_code), str(stored_val))
-
-
 
 def parse_flexible_dob(dob_str):
     dob_str = (dob_str or '').strip()
@@ -53,10 +49,13 @@ def parse_flexible_dob(dob_str):
     if not parsed_date:
         return None
     today = date.today()
-    if parsed_date > today or parsed_date < date(1900, 1, 1):
+    try:
+        min_dob = today.replace(year=today.year - 120)
+    except ValueError:
+        min_dob = today.replace(year=today.year - 120, day=28)
+    if parsed_date > today or parsed_date < min_dob:
         return None
     return parsed_date.strftime('%Y-%m-%d')
-
 
 def validate_password_complexity(password):
     if not password or len(password) < 8:
@@ -70,7 +69,6 @@ def validate_password_complexity(password):
     if not re.search(r'[^A-Za-z0-9]', password):
         return False, 'Password must contain at least one special character (!@#$%^&*...).'
     return True, None
-
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 @limiter.limit("20 per minute; 60 per hour", methods=["POST"])
@@ -96,14 +94,14 @@ def login():
 
         login_type = request.form.get('login_type', 'username')
         form_data = request.form
-        
+
         if login_type == 'email':
             active_tab = 'email'
             email = request.form.get('email', '').strip().lower()
             if not email:
                 flash('Please enter your registered email address.', 'error')
                 return render_template('auth/login.html', active_tab='email', form_data=form_data)
-                
+
             user = query_db('SELECT * FROM users WHERE LOWER(email) = %s AND is_active = 1', (email,), one=True)
             if not user:
                 is_locked_now, rem_secs, rem_attempts = record_failed_ip_login(client_ip)
@@ -123,7 +121,7 @@ def login():
             session['pending_fullname'] = user['full_name'] or user['username']
             session['otp_attempts'] = 0
             session['otp_flow'] = 'login'
-            
+
             send_otp_email(user['email'], user['full_name'] or user['username'], otp_code)
             log_audit('login_otp_initiated', 'user', user['id'], {'ip': client_ip})
             flash(f'Verification code sent to {mask_email(user["email"])}. Please enter the 6-digit OTP to complete login.', 'info')
@@ -168,7 +166,7 @@ def login():
                 return render_template('auth/login.html', active_tab='username', form_data=form_data)
 
             user = query_db('SELECT * FROM users WHERE LOWER(username) = %s AND is_active = 1', (identifier,), one=True)
-            
+
             if user:
                 if verify_password(password, user['password_hash'], user_id=user['id']):
                     clear_ip_login_attempts(client_ip)
@@ -186,11 +184,14 @@ def login():
                         f'You successfully signed into your account on {datetime.now().strftime("%b %d, %Y at %I:%M %p")} from IP {client_ip}.',
                         f'/patient/@{user.get("username")}' if user.get('role') == 'patient' else '/notifications'
                     )
-                    
+
                     next_url = request.args.get('next')
                     if next_url:
-                        return redirect(next_url)
-                        
+                        from urllib.parse import urlparse
+                        parsed_next = urlparse(next_url)
+                        if not parsed_next.scheme and not parsed_next.netloc and next_url.startswith('/') and not next_url.startswith('//'):
+                            return redirect(next_url)
+
                     flash(f'Welcome back, {user.get("full_name") or user.get("username")}!', 'success')
                     return redirect(url_for('auth.app_redirect'))
                 else:
@@ -219,7 +220,6 @@ def login():
                 return render_template('auth/login.html', active_tab='username', form_data=form_data)
 
     return render_template('auth/login.html', active_tab=active_tab, form_data=form_data)
-
 
 @auth_bp.route('/signup', methods=['GET', 'POST'])
 @limiter.limit("10 per minute; 30 per hour", methods=["POST"])
@@ -250,7 +250,7 @@ def signup():
             errors.append('Please fill in all mandatory fields.')
         elif not validate_username(username):
             errors.append('Username must be 3-30 characters long and can only contain lowercase letters, numbers, dots (.), and underscores (_).')
-        
+
         if not email or not validate_email(email):
             errors.append('A valid email address is required.')
         if not dob:
@@ -259,7 +259,7 @@ def signup():
             errors.append('Blood group is required.')
         if password != confirm:
             errors.append('Passwords do not match.')
-            
+
         valid_pass, pass_err = validate_password_complexity(password)
         if not valid_pass:
             errors.append(pass_err)
@@ -280,12 +280,12 @@ def signup():
         hashed = hash_password(password)
 
         user_id = execute_db(
-            'INSERT INTO users (username, password_hash, full_name, role, phone, email, is_active, invite_status) VALUES (%s, %s, %s, %s, %s, %s, 1, %s)',
-            (username, hashed, full_name, role, phone or None, email, 'active')
+            'INSERT INTO users (username, password_hash, full_name, role, phone, email, is_active, invite_status) VALUES (%s, %s, %s, %s, %s, %s, 0, %s)',
+            (username, hashed, full_name, role, phone or None, email, 'pending_otp')
         )
 
         user = query_db('SELECT * FROM users WHERE id = %s', (user_id,), one=True)
-        
+
         pat_id = generate_patient_id()
         center_id = get_user_center_id(user)
 
@@ -301,14 +301,13 @@ def signup():
         session['pending_email'] = email
         session['pending_fullname'] = full_name
         session['otp_attempts'] = 0
-        
+
         send_otp_email(email, full_name, otp_code)
         log_audit('signup_initiated', 'user', user['id'])
         flash('Account created! Please enter the 6-digit verification code sent to your email.', 'info')
         return redirect(url_for('auth.verify_otp'))
 
     return render_template('auth/signup.html', form_data={})
-
 
 @auth_bp.route('/verify-otp', methods=['GET', 'POST'])
 @limiter.limit("10 per minute", methods=["POST"])
@@ -318,7 +317,7 @@ def verify_otp():
         return vpn_blocked
     user_id = session.get('pending_user_id')
     email = session.get('pending_email')
-    
+
     if not user_id:
         return redirect(url_for('auth.login'))
 
@@ -352,7 +351,7 @@ def verify_otp():
             session.pop('pending_email', None)
             session.pop('pending_fullname', None)
             session.pop('otp_attempts', None)
-            
+
             session.clear()
             session['user_id'] = user['id']
             session['username'] = user['username']
@@ -383,7 +382,6 @@ def verify_otp():
 
     return render_template('auth/verify_otp.html', email=email, user=user)
 
-
 @auth_bp.route('/resend-otp', methods=['POST'])
 @limiter.limit("5 per minute", methods=["POST"])
 def resend_otp():
@@ -404,16 +402,15 @@ def resend_otp():
     flash(f'A fresh 6-digit verification code has been dispatched to {mask_email(email)}.', 'info')
     return redirect(url_for('auth.verify_otp'))
 
-
 @auth_bp.route('/accept-invite/<token>', methods=['GET', 'POST'])
 def accept_invite(token):
     if 'user_id' in session:
         session.clear()
 
     user = query_db('''
-        SELECT u.*, c.name as facility_name 
-        FROM users u 
-        LEFT JOIN centers c ON u.center_id = c.id 
+        SELECT u.*, c.name as facility_name
+        FROM users u
+        LEFT JOIN centers c ON u.center_id = c.id
         WHERE u.invite_token = %s
     ''', (token,), one=True)
 
@@ -437,8 +434,8 @@ def accept_invite(token):
 
         hashed = hash_password(password)
         execute_db('''
-            UPDATE users 
-            SET password_hash = %s, phone = COALESCE(NULLIF(%s, ''), phone), invite_status = 'active', is_active = 1, invite_token = NULL 
+            UPDATE users
+            SET password_hash = %s, phone = COALESCE(NULLIF(%s, ''), phone), invite_status = 'active', is_active = 1, invite_token = NULL
             WHERE id = %s
         ''', (hashed, phone, user['id']))
 
@@ -450,7 +447,6 @@ def accept_invite(token):
         return redirect(url_for('auth.app_redirect'))
 
     return render_template('auth/accept_invite.html', user=user, token=token)
-
 
 @auth_bp.route('/logout', methods=['GET', 'POST'])
 def logout():
@@ -467,18 +463,17 @@ def logout():
     flash('You have been logged out.', 'info')
     return redirect(url_for('auth.login'))
 
-
 @auth_bp.route('/app')
 def app_redirect():
     if 'user_id' not in session:
         return redirect(url_for('auth.login'))
-        
+
     user = get_current_user()
     if not user:
         return redirect(url_for('auth.logout'))
-        
+
     role = user.get('role')
-    
+
     if role == 'patient':
         return redirect(f'/patient/@{user.get("username")}')
     elif role in ('doctor', 'nurse', 'pharmacist', 'lab_technician', 'ambulance_op', 'receptionist', 'care_taker', 'helper', 'therapist'):
@@ -490,16 +485,13 @@ def app_redirect():
     else:
         return redirect(f'/phc/@{user.get("username")}')
 
-
 @auth_bp.route('/admin-login', methods=['GET', 'POST'])
 def admin_login():
     return login()
 
-
 @auth_bp.route('/phc-login', methods=['GET', 'POST'])
 def phc_login():
     return login()
-
 
 @auth_bp.route('/forgot-password', methods=['GET', 'POST'])
 @limiter.limit("10 per minute; 30 per hour", methods=["POST"])
@@ -547,10 +539,10 @@ def forgot_password():
 
     return render_template('auth/forgot_password.html', identifier='')
 
-
 @auth_bp.route('/reset-password', methods=['GET', 'POST'])
+@auth_bp.route('/reset-password/<token>', methods=['GET', 'POST'])
 @limiter.limit("10 per minute", methods=["POST"])
-def reset_password():
+def reset_password(token=None):
     vpn_blocked = block_if_vpn()
     if vpn_blocked:
         return vpn_blocked
@@ -609,7 +601,7 @@ def reset_password():
 
             hashed = hash_password(new_password)
             new_version = (user.get('session_version') or 1) + 1
-            execute_db('UPDATE users SET password_hash = %s, session_version = %s, failed_login_count = 0, locked_until = NULL WHERE id = %s', 
+            execute_db('UPDATE users SET password_hash = %s, session_version = %s, failed_login_count = 0, locked_until = NULL WHERE id = %s',
                        (hashed, new_version, user['id']))
 
             session.pop('reset_otp', None)
@@ -625,7 +617,6 @@ def reset_password():
             return redirect(url_for('auth.login'))
 
     return render_template('auth/reset_password.html', email=mask_email(reset_email), user=user, is_verified=is_verified)
-
 
 @auth_bp.route('/resend-reset-otp', methods=['POST'])
 @limiter.limit("5 per minute", methods=["POST"])

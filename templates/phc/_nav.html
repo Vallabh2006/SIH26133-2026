@@ -9,7 +9,7 @@
 {% endif %}
 {% if can('teleconsult') %}
 <a href="/phc/teleconsult" class="navitem {% if request.path == '/phc/contact' or request.path == '/phc/teleconsult' %}active{% endif %}">
-    <span class="nav-label">{{ _('nav.teleconsult') }} <span style="font-size: 9px; text-transform: uppercase; background: rgba(56,189,248,0.15); color: #0284c7; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px;">{{ _('nav.soon') }}</span></span>
+    <span class="nav-label">{{ _('nav.teleconsult') }} <span style="font-size: 9px; text-transform: none; background: rgba(56,189,248,0.15); color: #0284c7; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px;">{{ _('nav.soon') }}</span></span>
 </a>
 {% endif %}
 {% if can('view_inventory') %}

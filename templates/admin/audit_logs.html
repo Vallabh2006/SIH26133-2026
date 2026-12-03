@@ -83,7 +83,7 @@
                         {% endif %}
                     </td>
                     <td style="padding: var(--sp-3); border-bottom: 1px solid var(--line);">
-                        <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; background: {% if log.action in ('login', 'auth') %}#dcfce7; color: #166534;{% elif log.action == 'logout' %}#f1f5f9; color: #475569;{% elif log.action in ('consultation', 'prescription', 'record_create') %}#e0f2fe; color: #0369a1;{% elif log.action in ('signup', 'register') %}#fef3c7; color: #92400e;{% else %}var(--sky); color: var(--navy);{% endif %}">
+                        <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: none; background: {% if log.action in ('login', 'auth') %}#dcfce7; color: #166534;{% elif log.action == 'logout' %}#f1f5f9; color: #475569;{% elif log.action in ('consultation', 'prescription', 'record_create') %}#e0f2fe; color: #0369a1;{% elif log.action in ('signup', 'register') %}#fef3c7; color: #92400e;{% else %}var(--sky); color: var(--navy);{% endif %}">
                             {{ log.action }}
                         </span>
                     </td>
@@ -94,7 +94,15 @@
                         {% endif %}
                     </td>
                     <td style="padding: var(--sp-3); border-bottom: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink);">
-                        {{ log.detail or '-' }}
+                        {% if log.detail_items %}
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px 10px;">
+                                {% for k, v in log.detail_items %}
+                                    <span><strong style="color: var(--navy);">{{ k }}:</strong> {{ v }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            {{ log.detail_text or '-' }}
+                        {% endif %}
                     </td>
                     <td style="padding: var(--sp-3); border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted);">
                         {{ log.ip_address or 'N/A' }}

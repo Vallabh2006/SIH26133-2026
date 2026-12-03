@@ -12,7 +12,6 @@ _POOL_MAX_SIZE = 15
 _connection_pool = queue.Queue(maxsize=_POOL_MAX_SIZE)
 _pool_lock = threading.Lock()
 
-
 def get_pg_config(app=None):
     if app:
         cfg = app.config
@@ -29,10 +28,8 @@ def get_pg_config(app=None):
         "database": cfg.get("PG_DB") or os.getenv("PG_DB") or "postgres",
     }
 
-
 def init_db(app):
     app.teardown_appcontext(close_db)
-
 
 def create_connection():
     env = current_app.extensions.get("hyperdrive") if current_app else None
@@ -83,12 +80,11 @@ def create_connection():
 
     return conn
 
-
 def _is_connection_alive(conn):
     if conn is None:
         return False
     try:
-        # Check if underlying socket is intact
+
         sock = getattr(conn, "_sock", None)
         if sock is None:
             return True
@@ -97,7 +93,6 @@ def _is_connection_alive(conn):
         return True
     except Exception:
         return False
-
 
 def get_db(force_reconnect=False):
     if force_reconnect or "db_conn" not in g:
@@ -111,7 +106,7 @@ def get_db(force_reconnect=False):
 
         conn = None
         if not force_reconnect:
-            # Try to get an idle connection from the pool
+
             while not _connection_pool.empty():
                 try:
                     candidate = _connection_pool.get_nowait()
@@ -135,7 +130,6 @@ def get_db(force_reconnect=False):
         g.db_cursor = g.db_conn.cursor()
 
     return g.db_cursor
-
 
 def query_db(query, args=(), one=False, retries=1):
     for attempt in range(retries + 1):
@@ -168,7 +162,6 @@ def query_db(query, args=(), one=False, retries=1):
                     pass
             raise
 
-
 def execute_db(query, args=(), retries=1):
     for attempt in range(retries + 1):
         try:
@@ -195,7 +188,6 @@ def execute_db(query, args=(), retries=1):
                 cur.execute(query, args)
                 g.db_conn.commit()
 
-            # Automatic Cache Invalidation on meaningful DB mutations
             try:
                 table_match = re.search(r"^(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([a-zA-Z0-9_]+)", stripped, re.IGNORECASE)
                 mutated_table = table_match.group(1).lower() if table_match else ""
@@ -227,7 +219,6 @@ def execute_db(query, args=(), retries=1):
                     pass
             raise
 
-
 def close_db(e=None):
     cursor = g.pop("db_cursor", None)
     if cursor is not None:
@@ -243,11 +234,10 @@ def close_db(e=None):
                 conn.rollback()
             else:
                 try:
-                    conn.rollback()  # Clean up any open uncommitted read state
+                    conn.rollback()
                 except Exception:
                     pass
 
-            # Return connection to pool if healthy, else close
             if _is_connection_alive(conn) and not _connection_pool.full():
                 try:
                     _connection_pool.put_nowait(conn)

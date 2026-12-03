@@ -160,7 +160,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // Ensure SwipeRefreshLayout never intercepts touch when scrolling web content or sidebar
         swipeRefreshLayout.setOnChildScrollUpCallback((parent, child) -> {
             if (isSidebarOpen) {
                 return true;
@@ -281,8 +280,6 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-
-
 
         if (isNetworkAvailable()) {
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);

@@ -94,7 +94,7 @@
                 <textarea name="medications" id="medications-input" rows="3" placeholder="e.g.&#10;Tab Paracetamol 650mg (1-1-1 for 3 days)&#10;Tab Amoxicillin 500mg (1-0-1 after food)&#10;Syp Cough Relief 10ml (twice daily)" style="font-family: inherit; font-size: var(--fs-xs);"></textarea>
 
                 <div style="margin-top: var(--sp-2); display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                    <span style="font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 600;">Quick Add:</span>
+                    <span style="font-size: 10px; color: var(--muted); text-transform: none; font-weight: 600;">Quick Add:</span>
                     <button type="button" onclick="addMedication('Tab Paracetamol 650mg (1-0-1)')" class="btn sm outline" style="padding: 2px 6px; font-size: 10px; height: auto;">+ Paracetamol</button>
                     <button type="button" onclick="addMedication('Tab Cetirizine 10mg (0-0-1)')" class="btn sm outline" style="padding: 2px 6px; font-size: 10px; height: auto;">+ Cetirizine</button>
                     <button type="button" onclick="addMedication('Tab Amoxicillin 500mg (1-0-1)')" class="btn sm outline" style="padding: 2px 6px; font-size: 10px; height: auto;">+ Amoxicillin</button>
@@ -251,10 +251,8 @@ async function submitConsultation(event) {
         if (response.ok && result.ok) {
             showToast(result.message || 'Consultation and e-Prescription saved successfully!', 'success');
 
-            // Clear input fields
             form.reset();
 
-            // 1. Add new record to Clinical Notes tab
             const emptyRecords = document.getElementById('empty-records');
             if (emptyRecords) emptyRecords.remove();
 
@@ -264,21 +262,22 @@ async function submitConsultation(event) {
             newRecCard.style = 'padding: var(--sp-3); border-radius: var(--radius); background: var(--bg); border: 1px solid var(--line);';
 
             let vitalsHtml = '';
+            const escHtml = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
             if (result.record && result.record.vitals) {
                 for (const [k, v] of Object.entries(result.record.vitals)) {
                     if (v) {
-                        vitalsHtml += `<span style="background: var(--white); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; font-size: 10px;"><strong>${k}:</strong> ${v}</span> `;
+                        vitalsHtml += `<span style="background: var(--white); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; font-size: 10px;"><strong>${escHtml(k)}:</strong> ${escHtml(v)}</span> `;
                     }
                 }
             }
 
             newRecCard.innerHTML = `
                 <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                    <strong style="color: var(--navy); font-size: var(--fs-sm);">${result.record ? result.record.title : 'Consultation'}</strong>
-                    <span style="font-size: var(--fs-xs); color: var(--muted);">${result.record ? result.record.created_at : 'Just now'}</span>
+                    <strong style="color: var(--navy); font-size: var(--fs-sm);">${result.record ? escHtml(result.record.title) : 'Consultation'}</strong>
+                    <span style="font-size: var(--fs-xs); color: var(--muted);">${result.record ? escHtml(result.record.created_at) : 'Just now'}</span>
                 </div>
-                ${result.record && result.record.symptoms ? `<p style="font-size: var(--fs-xs); color: var(--ink); margin: 0 0 2px;"><strong>Complaints:</strong> ${result.record.symptoms}</p>` : ''}
-                <p style="font-size: var(--fs-xs); color: var(--ink); margin: 0 0 4px;"><strong>Diagnosis:</strong> ${result.record ? result.record.notes : ''}</p>
+                ${result.record && result.record.symptoms ? `<p style="font-size: var(--fs-xs); color: var(--ink); margin: 0 0 2px;"><strong>Complaints:</strong> ${escHtml(result.record.symptoms)}</p>` : ''}
+                <p style="font-size: var(--fs-xs); color: var(--ink); margin: 0 0 4px;"><strong>Diagnosis:</strong> ${result.record ? escHtml(result.record.notes) : ''}</p>
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">${vitalsHtml}</div>
             `;
             recContainer.insertBefore(newRecCard, recContainer.firstChild);
@@ -286,7 +285,6 @@ async function submitConsultation(event) {
             const recCount = document.getElementById('records-count');
             if (recCount) recCount.innerText = parseInt(recCount.innerText || '0') + 1;
 
-            // 2. Add new Rx to Prescriptions tab if medications were entered
             if (result.record && result.record.medicines && result.record.medicines.length > 0) {
                 const emptyRx = document.getElementById('empty-rx');
                 if (emptyRx) emptyRx.remove();
@@ -298,13 +296,13 @@ async function submitConsultation(event) {
 
                 let medsListHtml = '';
                 result.record.medicines.forEach(m => {
-                    medsListHtml += `<li><strong>${m.name}</strong> - ${m.dosage || 'As directed'}</li>`;
+                    medsListHtml += `<li><strong>${escHtml(m.name)}</strong> - ${escHtml(m.dosage || 'As directed')}</li>`;
                 });
 
                 newRxCard.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                        <strong style="color: var(--navy); font-size: var(--fs-sm);">Rx #${result.rx_id || 'New'}</strong>
-                        <span style="font-size: var(--fs-xs); color: var(--muted);">${result.record.created_at}</span>
+                        <strong style="color: var(--navy); font-size: var(--fs-sm);">Rx #${escHtml(result.rx_id || 'New')}</strong>
+                        <span style="font-size: var(--fs-xs); color: var(--muted);">${escHtml(result.record.created_at)}</span>
                     </div>
                     <div style="font-size: 11px; color: var(--muted); margin-bottom: 6px;">
                         Prescribed by: <strong>Attending Medical Officer</strong>
